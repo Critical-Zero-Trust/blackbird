@@ -1,0 +1,20 @@
+# One hat and a proxy rule list. hats reads and checks the proxy section and `blackbird hats prove`
+# compares a proxy file with it, but no command writes the file in this version.
+schema_version: 2
+installation_id: 0123456789abcdef0123456789abcdef
+profiles_root: ~/Library/Application Support/blackbird/hats/profiles
+default_hat: everyday
+hats:
+  - name: everyday
+    class: durable
+proxy:
+  default: direct
+  proxies:
+    - name: office
+      address: proxy.example.test:3128
+  direct:
+    - localhost
+    - "*.intranet.example.test"
+  via:
+    - proxy: office
+      hosts: ["*.corp.example.test", "wiki.example.test"]

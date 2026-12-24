@@ -1,0 +1,9 @@
+# The smallest valid configuration: one durable hat, the default profiles root, Chrome found
+# in the standard places.
+schema_version: 2
+installation_id: 0123456789abcdef0123456789abcdef
+profiles_root: ~/Library/Application Support/blackbird/hats/profiles
+default_hat: everyday
+hats:
+  - name: everyday
+    class: durable

@@ -1,0 +1,12 @@
+PLAN
+WARN: managed plist not installed — Chrome policy is unmanaged (no managed policy file is installed yet)
+  WARN: profile_dir absent for group "work" — `browser launch` will create it at 0700: <DIR>/profiles/work
+  staged plist: absent — run `example browser emit` to generate it
+  PAC file: absent — run `example browser emit` to generate it
+STATUS
+Browser status:
+  Chrome binary                       OK       <DIR>/chrome
+  Installed plist                     MISSING  Chrome policy is unmanaged — run `sudo example browser emit --install`
+  DnsOverHttpsMode                    WARN     KEY MISSING: the resolver setting is not pinned
+  AutoSelectCertificateForUrls        MISSING  KEY MISSING
+  ExtensionInstallBlocklist           MISSING  KEY MISSING

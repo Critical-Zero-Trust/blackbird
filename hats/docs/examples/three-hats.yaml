@@ -1,0 +1,23 @@
+# Three hats: two durable identities and one throwaway, with a colour and extra flags.
+schema_version: 2
+installation_id: 0123456789abcdef0123456789abcdef
+profiles_root: ~/Library/Application Support/blackbird/hats/profiles
+default_hat: work
+hats:
+  - name: work
+    class: durable
+    display_name: Work
+    theme_color: "#1E6E3C"
+  - name: personal
+    class: durable
+    display_name: Personal
+    theme_color: "40,90,200"
+    launch_flags:
+      - --disable-features=Translate
+  - name: untrusted
+    class: throwaway
+    display_name: Untrusted pages
+    theme_color: "200,40,40"
+browser:
+  binary_path: ""
+  launch_flags: []

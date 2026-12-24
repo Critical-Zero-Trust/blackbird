@@ -1,0 +1,2 @@
+installed <DIR>/Managed Preferences/com.google.Chrome.plist (root:wheel 0644, uchg/immutable, 10 bytes)
+  Fully quit + reopen Chrome; verify at chrome://policy. Remove: sudo example browser-policy --remove

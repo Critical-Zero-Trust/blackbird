@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<key>AutoLaunchProtocolsFromOrigins</key>
+<array>
+<dict>
+<key>allowed_origins</key>
+<array>
+<string>http://127.0.0.1:8080</string>
+</array>
+<key>protocol</key>
+<string>ssh</string>
+</dict>
+</array>
+<key>AutoSelectCertificateForUrls</key>
+<array>
+<string>{"filter":{"ISSUER":{"CN":"Example Root CA"}},"pattern":"https://wan.example.invalid"}</string>
+</array>
+<key>BuiltInDnsClientEnabled</key>
+<false/>
+<key>BrowserSignin</key>
+<integer>0</integer>
+<key>DefaultFileSystemReadGuardSetting</key>
+<integer>2</integer>
+<key>DefaultFileSystemWriteGuardSetting</key>
+<integer>2</integer>
+<key>DownloadDirectory</key>
+<string>~/Downloads</string>
+<key>DnsOverHttpsMode</key>
+<string>off</string>
+<key>ExtensionInstallBlocklist</key>
+<array>
+<string>*</string>
+</array>
+<key>ExtensionInstallAllowlist</key>
+<array>
+</array>
+<key>HomepageLocation</key>
+<string>http://127.0.0.1:8080/</string>
+<key>ImportEnterpriseRoots</key>
+<true/>
+<key>NewTabPageLocation</key>
+<string>http://127.0.0.1:8080/</string>
+<key>PasswordManagerEnabled</key>
+<false/>
+<key>SyncDisabled</key>
+<true/>
+<key>WebRtcIPHandling</key>
+<string>disable_non_proxied_udp</string>
+</dict>
+</plist>

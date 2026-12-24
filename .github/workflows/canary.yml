@@ -1,0 +1,62 @@
+# Nightly run of the proof against Chrome's beta channel. It also runs on request.
+# The proof starts the beta browser, so this job needs a macOS runner with a login session.
+# A run that does not prove every property fails, and the evidence files are kept as an artifact.
+# No secrets are used. The workflow can read the repository and nothing else.
+name: canary
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof-on-chrome-beta:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      CHROME_BETA: /Applications/Google Chrome Beta.app/Contents/MacOS/Google Chrome Beta
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Install Chrome beta
+        run: brew install --cask google-chrome@beta
+
+      - name: Build the program and the proof
+        env:
+          CGO_ENABLED: "0"
+          GOFIPS140: certified
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          go build -trimpath -o "$RUNNER_TEMP/bin/blackbird" ./cmd/blackbird
+          go build -trimpath -o "$RUNNER_TEMP/bin/proof" ./hats/proof
+
+      - name: Run the proof against Chrome beta
+        run: |
+          "$RUNNER_TEMP/bin/proof" \
+            --blackbird "$RUNNER_TEMP/bin/blackbird" \
+            --browser "$CHROME_BETA" \
+            --out "$RUNNER_TEMP/evidence" \
+            --workdir "$RUNNER_TEMP/proof-work" \
+            --version "$GITHUB_SHA" \
+            --runner github-hosted
+
+      - name: Keep the evidence files
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canary-evidence
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: warn
+          retention-days: 30

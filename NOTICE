@@ -1,0 +1,9 @@
+blackbird_hats
+Copyright 2026 Critical Zero Trust
+
+This product is licensed under the Apache License, Version 2.0. See LICENSE.
+
+Third-party components
+----------------------
+None are bundled or vendored. The program is built from this source and the Go standard library, and from
+gopkg.in/yaml.v3 (declared in go.mod), which is obtained by the Go tool and is not part of this tree.
