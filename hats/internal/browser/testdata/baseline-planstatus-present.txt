@@ -1,0 +1,14 @@
+PLAN
+  DnsOverHttpsMode: "off" (OK)
+  AutoSelectCertificateForUrls: present
+  ExtensionInstallBlocklist: present
+  WARN: profile_dir absent for group "work" — `browser launch` will create it at 0700: <DIR>/profiles/work
+  staged plist: absent — run `example browser emit` to generate it
+  PAC file: absent — run `example browser emit` to generate it
+STATUS
+Browser status:
+  Chrome binary                       OK       <DIR>/chrome
+  Installed plist                     OK       present (8 bytes)
+  DnsOverHttpsMode                    OK       off
+  AutoSelectCertificateForUrls        OK       present
+  ExtensionInstallBlocklist           OK       present

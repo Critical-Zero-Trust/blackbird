@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="google" content="notranslate">
+<title>Blackbird · hats</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo"><img src="/icon.svg" alt="" width="40" height="40"></span>
+    <span class="brand-text"><strong>Blackbird</strong><span id="brand-sub" class="brand-sub">hats</span></span>
+  </div>
+  <nav id="tabs" class="tabs" aria-label="Views"></nav>
+  <p id="local-pill" class="pill-local"><span class="dot" aria-hidden="true"></span><span>This page is local only, no external traffic/data</span></p>
+  <button type="button" id="new-hat" class="newhat">
+    <span class="plus" id="new-hat-icon" aria-hidden="true"></span>
+    <span class="newhat-text"><span class="newhat-title">New hat</span><span class="newhat-sub">create a hat</span></span>
+  </button>
+</header>
+
+<div id="banner" class="banner" role="alert" hidden>
+  <p id="banner-text"></p>
+  <p id="banner-cmd" class="cmdline" hidden><code>blackbird hats home</code></p>
+</div>
+
+<noscript><p class="banner">This page needs JavaScript. It runs only from this Mac and contacts nothing else.</p></noscript>
+
+<p id="status" class="status" role="status" aria-live="polite"></p>
+
+<main id="main">
+  <section id="view-hats" aria-labelledby="hats-title">
+    <h1 id="hats-title" class="greeting">Choose a hat</h1>
+    <ul id="hat-buttons" class="hat-buttons"></ul>
+    <p class="hint">Each hat opens in its own Chrome window. Press 1 to 9 to open a hat.</p>
+  </section>
+
+  <section id="view-manage" class="cfg" aria-label="Configuration" hidden>
+    <div class="notice" id="cfg-notice">
+      <span class="notice-icon" id="notice-icon" aria-hidden="true"></span>
+      <p><strong>Editing enabled.</strong> Saving writes your hats to <code>config.yaml</code>; the previous version is kept beside it.</p>
+    </div>
+
+    <h2 class="sec-head" id="hats-head"><span class="sec-icon" id="hats-head-icon" aria-hidden="true"></span><span class="sec-title">Hats</span><span class="count" id="hats-count"></span><span class="rule" aria-hidden="true"></span></h2>
+    <ul id="hat-rows" class="hat-rows" aria-labelledby="hats-head"></ul>
+    <button type="button" id="add-toggle" class="addwide" aria-expanded="false" aria-controls="add-form"><span id="add-toggle-icon" aria-hidden="true"></span><span>Add a hat</span></button>
+    <form id="add-form" class="card" autocomplete="off" hidden>
+      <div class="field">
+        <label for="add-name">Name</label>
+        <input id="add-name" name="name" type="text" maxlength="32" placeholder="lowercase, no spaces" autocapitalize="none" spellcheck="false" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <label for="add-label">Label</label>
+        <input id="add-label" name="label" type="text" spellcheck="false" autocomplete="off" placeholder="Shown on the launcher">
+      </div>
+      <div class="field">
+        <label for="add-color">Color</label>
+        <input id="add-color" name="color" type="color" value="#7a4fd0">
+      </div>
+      <fieldset>
+        <legend>Class</legend>
+        <label class="choice"><input type="radio" name="class" value="durable" checked> <span>durable <small>keeps its data</small></span></label>
+        <label class="choice"><input type="radio" name="class" value="throwaway"> <span>throwaway <small>emptied at each launch</small></span></label>
+      </fieldset>
+      <div class="edit-actions">
+        <button type="submit" class="btn">Add hat</button>
+        <button type="button" id="add-cancel" class="btn">Cancel</button>
+      </div>
+    </form>
+
+    <h2 class="sec-head" id="defaults-head"><span class="sec-icon" id="defaults-head-icon" aria-hidden="true"></span><span class="sec-title">Defaults</span><span class="rule" aria-hidden="true"></span></h2>
+    <form id="default-form" class="card" autocomplete="off">
+      <div class="field">
+        <label for="default-select">Default hat</label>
+        <select id="default-select"></select>
+      </div>
+      <button type="submit" class="btn">Set default hat</button>
+    </form>
+    <form id="start-form" class="card" autocomplete="off">
+      <fieldset>
+        <legend>Start page</legend>
+        <label class="choice"><input type="radio" name="start" value="browser" id="start-browser"> <span>Chrome&rsquo;s own new tab <small>when a hat opens without an address</small></span></label>
+        <label class="choice"><input type="radio" name="start" value="hats" id="start-hats"> <span>This hats page <small>for hats that keep their data; a throwaway hat never opens it</small></span></label>
+      </fieldset>
+      <button type="submit" class="btn">Save start page</button>
+    </form>
+    <p class="hint">Changes are written to the same configuration file the commands use.</p>
+  </section>
+</main>
+</body>
+</html>

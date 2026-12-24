@@ -1,0 +1,1 @@
+--install requires root: run `sudo example browser emit --install`

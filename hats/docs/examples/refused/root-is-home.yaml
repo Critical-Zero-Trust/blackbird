@@ -1,0 +1,9 @@
+# expect: profiles_root must not be the home directory
+# The profiles root may not be the home folder: hats would then treat your files as profiles.
+schema_version: 2
+installation_id: 0123456789abcdef0123456789abcdef
+profiles_root: "~"
+default_hat: everyday
+hats:
+  - name: everyday
+    class: durable

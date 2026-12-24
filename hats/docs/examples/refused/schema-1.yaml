@@ -1,0 +1,8 @@
+# expect: schema_version 1 has no installation_id
+# A version 1 file, as written before installation ids. It is refused with a message that says what to add.
+schema_version: 1
+profiles_root: ~/Library/Application Support/blackbird/hats/profiles
+default_hat: everyday
+hats:
+  - name: everyday
+    class: durable

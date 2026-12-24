@@ -1,0 +1,9 @@
+# expect: default_hat "lunch" is not one of the declared hats
+# The default hat must be one of the hats in the file.
+schema_version: 2
+installation_id: 0123456789abcdef0123456789abcdef
+profiles_root: ~/Library/Application Support/blackbird/hats/profiles
+default_hat: lunch
+hats:
+  - name: everyday
+    class: durable

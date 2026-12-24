@@ -1,0 +1,11 @@
+# expect: --user-data-dir is set by the launcher from the hat; it cannot be overridden
+# A hat's folder is chosen by hats; a flag that would point the browser elsewhere is refused.
+schema_version: 2
+installation_id: 0123456789abcdef0123456789abcdef
+profiles_root: ~/Library/Application Support/blackbird/hats/profiles
+default_hat: everyday
+hats:
+  - name: everyday
+    class: durable
+    launch_flags:
+      - --user-data-dir=/somewhere/else

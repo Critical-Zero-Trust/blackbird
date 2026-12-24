@@ -1,0 +1,10 @@
+# expect: bogus_key
+# A key the program does not know. The file is read strictly, so this is an error, not a warning.
+schema_version: 2
+installation_id: 0123456789abcdef0123456789abcdef
+profiles_root: ~/Library/Application Support/blackbird/hats/profiles
+default_hat: everyday
+bogus_key: 1
+hats:
+  - name: everyday
+    class: durable

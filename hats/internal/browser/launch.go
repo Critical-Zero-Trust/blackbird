@@ -1,0 +1,871 @@
+package browser
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	neturl "net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+// defaultChromePaths is the binary discovery order when Config.BinaryPath
+// is unset: configured binary_path → system Chrome → user Chrome → error.
+var defaultChromePaths = []string{
+	"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+	// ~/Applications path expanded at runtime in FindBinary.
+}
+
+// FindBinary resolves the Chrome binary path using the discovery order:
+//  1. Config.BinaryPath (if set and the file exists)
+//  2. /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+//  3. ~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+//  4. Fatal error with a helpful message.
+//
+// Direct binary exec is required — `open -a` silently drops --user-data-dir
+// and other Chromium flags on macOS Cocoa bundles.
+// Whether the binary is the system Chrome or a portable Chromium needs no code branch.
+func FindBinary(cfg Config) (string, error) {
+	if !cfg.Configured {
+		return "", fmt.Errorf("browser: block is absent — cannot locate Chrome binary")
+	}
+	// 0. Strict mode: a configured path is used or refused, never replaced by a
+	// standard location.
+	if cfg.StrictBinaryPath && cfg.BinaryPath != "" {
+		if err := checkExecutableFile(cfg.BinaryPath); err != nil {
+			return "", fmt.Errorf("browser binary_path %q: %w", cfg.BinaryPath, err)
+		}
+		// exec searches PATH for a name without a slash; an absolute path makes
+		// the file that was validated the file that runs. The text that was checked
+		// is the text returned: it is never cleaned, because a ".." after a symbolic
+		// link names another file once the link is removed from the text.
+		if filepath.IsAbs(cfg.BinaryPath) {
+			return cfg.BinaryPath, nil
+		}
+		wd, err := os.Getwd()
+		if err != nil {
+			return "", fmt.Errorf("browser binary_path %q: %w", cfg.BinaryPath, err)
+		}
+		return wd + string(filepath.Separator) + cfg.BinaryPath, nil
+	}
+	// 1. Configured path.
+	if bp := cfg.BinaryPath; bp != "" {
+		if _, err := os.Stat(bp); err == nil {
+			return bp, nil
+		}
+		// Stat failed but path was explicitly configured → still report it as the
+		// candidate, but log a warning. We fall through so the caller gets a useful
+		// error via the standard discovery chain.
+	}
+
+	// 2 + 3. Standard discovery paths.
+	home, _ := os.UserHomeDir()
+	candidates := []string{
+		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+		filepath.Join(home, "Applications", "Google Chrome.app", "Contents", "MacOS", "Google Chrome"),
+	}
+	for _, p := range candidates {
+		if _, err := os.Stat(p); err == nil {
+			return p, nil
+		}
+	}
+
+	// 4. Helpful error with all paths tried.
+	tried := make([]string, 0, 1+len(candidates))
+	if bp := cfg.BinaryPath; bp != "" {
+		tried = append(tried, bp+" (binary_path in the configuration, not found)")
+	}
+	for _, p := range candidates {
+		tried = append(tried, p)
+	}
+	return "", fmt.Errorf("Chrome binary not found; searched:\n  %s\n\nSet `binary_path` under `browser:` in the configuration file to the correct path", strings.Join(tried, "\n  "))
+}
+
+// checkExecutableFile reports why path is not an executable regular file, after
+// following symbolic links. It returns nil when it is one.
+func checkExecutableFile(path string) error {
+	fi, err := os.Stat(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return fmt.Errorf("does not exist")
+		}
+		return err
+	}
+	if !fi.Mode().IsRegular() {
+		return fmt.Errorf("is not a regular file")
+	}
+	if fi.Mode().Perm()&0o111 == 0 {
+		return fmt.Errorf("is not executable")
+	}
+	if err := accessExecute(path); err != nil {
+		return fmt.Errorf("is not executable by the current user")
+	}
+	return nil
+}
+
+// EnsureProfileDir creates the profile directory at 0700 permissions.
+// 0700 means only the owner UID can read/write/traverse — cookies, IndexedDB,
+// cached credentials, and session tokens are protected from other OS users.
+func EnsureProfileDir(dir string) error {
+	if dir == "" {
+		return fmt.Errorf("profile_dir is empty")
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("ensure profile dir %s: %w", dir, err)
+	}
+	// Verify the resulting permissions are exactly 0700.
+	// (MkdirAll does not chmod an existing directory.)
+	info, err := os.Stat(dir)
+	if err != nil {
+		return fmt.Errorf("stat profile dir %s: %w", dir, err)
+	}
+	if info.Mode().Perm() != 0o700 {
+		if err := os.Chmod(dir, 0o700); err != nil {
+			return fmt.Errorf("chmod 0700 %s: %w", dir, err)
+		}
+	}
+	return nil
+}
+
+// BuildLaunchArgs assembles the Chrome command-line arguments for a managed
+// browser session. This is a pure function (no exec, no FS) — factored for
+// testability.
+//
+// Argument order:
+//  1. --user-data-dir=<profileDir>  (isolation: per-group 0700 dir)
+//  2. --no-first-run                (suppress Chrome's first-run wizard)
+//  3. --disable-sync                (belt-and-suspenders alongside SyncDisabled policy)
+//  4. --install-autogenerated-theme=R,G,B  (per-instance frame color)
+//  5. <additional launch_flags from the configuration>
+//  6. start-page tab, tagged ?<Names.StartPageParam>=<hat> when that name is set
+//     (a start page may use the tag to show which hat it is in)
+//  7. [<url>] (optional; focused tab, opened after the start page tab)
+//
+// NOTE: flags-only session (no policy deployed) is NOT the recommended path —
+// the managed policy file provides the policy-only controls
+// (DoH pin, cert auto-select, extension lockdown, WebRTC, filesystem guards).
+// The launch flags listed here are the flag-capable subset only.
+func BuildLaunchArgs(cfg Config, group Hat, profileDir, url string) []string {
+	args := []string{
+		"--user-data-dir=" + profileDir,
+		"--no-first-run",
+		"--disable-sync",
+	}
+	// per-instance Chrome frame color (visible on every page — browser chrome,
+	// not page content). Resolved from the group's theme_color or the 6-color palette.
+	if rgb, ok := cfg.ResolveThemeColor(group.Name); ok {
+		args = append(args, "--install-autogenerated-theme="+rgb)
+	}
+	// Append the configured launch_flags.
+	// Deduplicate against the fixed flags above to avoid conflicts.
+	fixed := map[string]bool{
+		"--no-first-run": true,
+		"--disable-sync": true,
+	}
+	for _, f := range cfg.LaunchFlags {
+		key := f
+		if idx := strings.Index(f, "="); idx >= 0 {
+			key = f[:idx]
+		}
+		if !fixed[key] {
+			args = append(args, f)
+			fixed[key] = true // dedup against a LATER duplicate in the same list, and against group.LaunchFlags below
+		}
+	}
+	// Append this GROUP's launch_flags
+	// after the global ones, using the same fixed-flag dedup guard (now also
+	// covering every global flag just appended, so a group cannot re-add
+	// --no-first-run/--disable-sync/a global flag already present). This is what
+	// lets one group have its own --proxy-server without changing the others.
+	for _, f := range group.LaunchFlags {
+		key := f
+		if idx := strings.Index(f, "="); idx >= 0 {
+			key = f[:idx]
+		}
+		if !fixed[key] {
+			args = append(args, f)
+			fixed[key] = true
+		}
+	}
+	// when a start page is set, open it FIRST; with Names.StartPageParam set it is
+	// tagged with the hat's name, so that a start page can tell which hat it is in.
+	// Hat names are simple
+	// identifiers, but escape defensively.
+	if cfg.StartPage != "" {
+		home := cfg.StartPage
+		if p := cfg.Names.StartPageParam; p != "" {
+			home += "?" + neturl.QueryEscape(p) + "=" + neturl.QueryEscape(group.Name)
+		}
+		args = append(args, home)
+	}
+	// The URL (if any) is opened as the focused tab after the start page tab.
+	if url != "" && url != cfg.StartPage {
+		args = append(args, url)
+	}
+	return args
+}
+
+// seedProfileName best-effort writes the instance DisplayLabel into the Chrome profile
+// so the profile-name chip (top-right) identifies the instance. Merges into any
+// existing Local State / Default Preferences so a durable profile's other state is kept.
+// Never blocks launch — all errors are swallowed (the frame color is the
+// load-bearing signal; the chip is reinforcement).
+func seedProfileName(profileDir, name string) {
+	if profileDir == "" || name == "" {
+		return
+	}
+	setNested := func(m map[string]any, key string) map[string]any {
+		child, _ := m[key].(map[string]any)
+		if child == nil {
+			child = map[string]any{}
+			m[key] = child
+		}
+		return child
+	}
+	// Local State → profile.info_cache.Default.name (the profile-chip source).
+	lsPath := filepath.Join(profileDir, "Local State")
+	ls := map[string]any{}
+	if b, err := os.ReadFile(lsPath); err == nil {
+		_ = json.Unmarshal(b, &ls)
+	}
+	def := setNested(setNested(setNested(ls, "profile"), "info_cache"), "Default")
+	def["name"] = name
+	def["is_using_default_name"] = false
+	if b, err := json.MarshalIndent(ls, "", "  "); err == nil {
+		_ = os.WriteFile(lsPath, b, 0o600)
+	}
+	// Default/Preferences → profile.name (read by some Chrome versions).
+	defDir := filepath.Join(profileDir, "Default")
+	if err := os.MkdirAll(defDir, 0o700); err == nil {
+		prefPath := filepath.Join(defDir, "Preferences")
+		pref := map[string]any{}
+		if b, err := os.ReadFile(prefPath); err == nil {
+			_ = json.Unmarshal(b, &pref)
+		}
+		setNested(pref, "profile")["name"] = name
+		if b, err := json.Marshal(pref); err == nil {
+			_ = os.WriteFile(prefPath, b, 0o600)
+		}
+	}
+}
+
+// PreFlight runs the read-only pre-flight checks before spawning Chrome:
+//  1. Chrome binary exists at the discovered path.
+//  2. profile_dir parent is writable.
+//  3. Every caller-supplied Deps.Preflight check, in order (a deployment registers
+//     its own checks, e.g. a client-certificate check or a homepage-server probe).
+//
+// Returns a non-nil error if any hard check fails. Event names and fields are
+// the same whatever checks the caller adds.
+//
+// d.Log is nil-safe.
+func PreFlight(ctx context.Context, cfg Config, group Hat, d Deps) error {
+	log := safeLogger(d.Log)
+	// 1. Chrome binary.
+	if _, err := FindBinary(cfg); err != nil {
+		log.Error(cfg.event("launch.preflight_fail"), map[string]any{
+			"group":  group.Name,
+			"reason": "binary_missing",
+		})
+		return fmt.Errorf("preflight: %w", err)
+	}
+
+	// 2. profile_dir parent writable.
+	profileDir := expandHome(group.ProfileDir)
+	parentDir := filepath.Dir(profileDir)
+	if parentDir != "." && parentDir != "" {
+		if err := os.MkdirAll(parentDir, 0o700); err != nil {
+			log.Error(cfg.event("launch.preflight_fail"), map[string]any{
+				"group":  group.Name,
+				"reason": "profile_dir_unwritable",
+			})
+			return fmt.Errorf("preflight: profile dir parent %s: %w", parentDir, err)
+		}
+	}
+
+	// 3. Caller-supplied checks.
+	for _, check := range d.Preflight {
+		if err := check(ctx, group); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Launch opens a URL (or the homepage) in a managed Chrome profile via direct
+// binary exec (not `open -a`, which drops the flags).
+//
+// Steps:
+//  1. Discover Chrome binary path.
+//  2. Resolve group (by groupName; falls back to browser.default_group).
+//  3. Run pre-flight checks (PreFlight).
+//  4. Ensure profile dir at 0700.
+//  5. Emit log event before spawning.
+//  6. cmd.Start() → 500 ms crash probe (detach if Chrome is running).
+//
+// log is nil-safe (see safeLogger). `url` may be empty (opens homepage).
+func Launch(ctx context.Context, cfg Config, d Deps, groupName, url string) error {
+	log := safeLogger(d.Log)
+	if !cfg.Configured {
+		return fmt.Errorf("browser: block is absent — cannot launch managed browser")
+	}
+
+	// Resolve group.
+	resolvedName := groupName
+	if resolvedName == "" {
+		resolvedName = cfg.DefaultHat
+	}
+	group, found := cfg.Hat(resolvedName)
+	if !found {
+		return fmt.Errorf("hat %q is not in the configuration — check default_hat or the hat name you gave", resolvedName)
+	}
+
+	profileDir := expandHome(group.ProfileDir)
+
+	// throwaway cleanliness comes from purging the profile dir at SESSION START,
+	// NOT from ForceEphemeralProfiles in the bundle-wide plist (which would also
+	// wipe durable groups). A throwaway group starts every session from empty:
+	// cookies, IndexedDB, ServiceWorker, Cache, and history are all removed.
+	//
+	// Note: "SESSION start", not "every launch". Purging while Chrome is ALREADY
+	// running on this profile does two bad things:
+	//   1. It deletes SingletonLock/SingletonSocket/SingletonCookie — the exact IPC
+	//      rendezvous files a second `Chrome --user-data-dir=X <url>` uses to hand the
+	//      URL to the running instance. Without them the new process cannot find the
+	//      live browser, so it starts as an INDEPENDENT instance and the tab never
+	//      appears in the window the user is looking at, and every further launch
+	//      leaves another separate Chrome process behind.
+	//   2. It RemoveAll's Default/ (cookies, history, prefs) out from under a live
+	//      browser — yanking session state from a running process.
+	// Same rule the reaper already enforces (reap.go: "we never wipe an active
+	// session"), via the same profileInUse check. Fail-safe: profileInUse returns true
+	// when the process table can't be read, so an unknown state skips the purge —
+	// worst case a throwaway session starts dirty, which the reaper cleans later;
+	// the alternative (wiping a live session) is unrecoverable.
+	var rh *managedRoot
+	managedState := ""
+	guardRoot := cfg.guardRoot(group)
+	if guardRoot != "" {
+		var err error
+		rh, err = openManagedRoot(guardRoot, managedHomes(), true, cfg.owner(true))
+		if err != nil {
+			return fmt.Errorf("launch: %w", err)
+		}
+		defer rh.Close()
+		if err := profileLocation(rh, profileDir, group.Name); err != nil {
+			return fmt.Errorf("launch: %w", err)
+		}
+		managedState, err = profileState(rh, group.Name, group.Durability)
+		if err != nil {
+			return fmt.Errorf("launch: %w", err)
+		}
+	}
+	if group.Durability == "throwaway" {
+		if held, reason := launchProfileInUse(profileDir); held {
+			// Joining a session already in flight — leave the profile alone so the
+			// URL hands off to the running window.
+			if d.Notice != nil {
+				d.Notice(fmt.Sprintf("hat %q was not emptied before launch: %s; it opens with the data of the previous session", group.Name, reason))
+			}
+			log.Info(cfg.event("launch.purge_skipped_in_use"), map[string]any{
+				"group":       group.Name,
+				"profile_dir": profileDir,
+			})
+		} else if rh != nil {
+			kept := false
+			if managedState == profOwned {
+				if err := removeOwnedProfile(rh, group.Name, profileDir); err != nil {
+					if !skipAfterRename(err, profileDir, group.Name, d, log, cfg) {
+						return fmt.Errorf("launch: purge throwaway profile: %w", err)
+					}
+					kept = true
+				}
+			}
+			if !kept {
+				logSweep(cfg, log).run(rh) // finish what a killed run left; best effort, logged
+				log.Info(cfg.event("launch.purge"), map[string]any{
+					"group":       group.Name,
+					"profile_dir": profileDir,
+				})
+			}
+		} else {
+			if err := purgeThrowawayProfileFolderLog(profileDir, guardRoot, cfg.owner(false), cfg.Names.LegacyFolder, group.InNewLayout, logSweep(cfg, log)); err != nil {
+				if !skipAfterRename(err, profileDir, group.Name, d, log, cfg) {
+					return fmt.Errorf("launch: purge throwaway profile: %w", err)
+				}
+			} else {
+				log.Info(cfg.event("launch.purge"), map[string]any{
+					"group":       group.Name,
+					"profile_dir": profileDir,
+				})
+			}
+		}
+	}
+
+	// Pre-flight (read-only; blocks on failure).
+	if err := launchPreFlight(ctx, cfg, group, d); err != nil {
+		return fmt.Errorf("launch pre-flight failed: %w", err)
+	}
+
+	// Ensure profile dir exists at 0700 (managed root: with its ownership marker).
+	if rh != nil {
+		if err := ensureProfileOwned(rh, group.Name, group.Durability); err != nil {
+			return fmt.Errorf("launch: %w", err)
+		}
+	} else if err := EnsureProfileDir(profileDir); err != nil {
+		return err
+	}
+
+	// seed the profile-name chip (top-right) with the instance label, so the
+	// running window identifies itself. Best-
+	// effort; never blocks. Runs after the throwaway purge so a throwaway re-seeds clean.
+	seedProfileName(profileDir, group.DisplayLabel())
+
+	// Discover binary.
+	chromePath, err := FindBinary(cfg)
+	if err != nil {
+		return err
+	}
+
+	// Check if managed plist is installed (advisory; does not block).
+	policyPath := d.PolicyPath
+	if policyPath == "" {
+		policyPath = ManagedPolicyPath
+	}
+	_, plistErr := os.Stat(policyPath)
+	plistInstalled := plistErr == nil
+
+	// Emit log event before spawning (no secrets; url_pattern = scheme+host only).
+	urlPattern := SanitizeURLForLog(url)
+	fields := map[string]any{
+		"group":           group.Name,
+		"url_pattern":     urlPattern,
+		"profile_dir":     profileDir,
+		"plist_installed": plistInstalled,
+		"preflight_ok":    true,
+	}
+	for k, v := range cfg.Names.LaunchEventFields {
+		fields[k] = v
+	}
+	log.Info(cfg.event("launch"), fields)
+
+	// Assemble args.
+	args := BuildLaunchArgs(cfg, group, profileDir, url)
+
+	// Spawn Chrome through the launchExec seam (production: spawnChromeDetached).
+	if cfg.QuietBrowserOutput {
+		return launchExecQuiet(ctx, chromePath, args...)
+	}
+	return launchExec(ctx, chromePath, args...)
+}
+
+// spawnChromeDetached is the production Chrome spawn: the launch detach pattern.
+//
+//	cmd.Start() — Chrome runs as an independent process.
+//	500 ms wait-for-exit probe catches immediate crash.
+//
+// An exit within the probe window with a non-zero status is a crash; a clean
+// exit inside the window is unusual but not an error (e.g. --version).
+func spawnChromeDetached(ctx context.Context, chromePath string, args ...string) error {
+	//nolint:gosec // binary path is config-supplied, not user-tainted.
+	cmd := exec.CommandContext(ctx, chromePath, args...)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("launch Chrome: %w", err)
+	}
+
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
+		if err != nil {
+			return fmt.Errorf("Chrome exited immediately (crash): %w", err)
+		}
+		// Chrome exited cleanly within 500 ms — unusual but not an error (e.g. --version).
+		return nil
+	case <-time.After(500 * time.Millisecond):
+		// Chrome is running — detach and return.
+		return nil
+	}
+}
+
+// spawnChromeQuiet is spawnChromeDetached with the browser's standard input,
+// output and error attached to the null device (Config.QuietBrowserOutput).
+// spawnChromeDetached itself is left unchanged.
+func spawnChromeQuiet(ctx context.Context, chromePath string, args ...string) error {
+	//nolint:gosec // binary path is config-supplied, not user-tainted.
+	cmd := exec.CommandContext(ctx, chromePath, args...)
+	// nil Stdin, Stdout and Stderr on os/exec mean the null device.
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, nil, nil
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("launch Chrome: %w", err)
+	}
+
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	select {
+	case err := <-done:
+		if err != nil {
+			return fmt.Errorf("Chrome exited immediately (crash): %w", err)
+		}
+		return nil
+	case <-time.After(500 * time.Millisecond):
+		return nil
+	}
+}
+
+// safeToPurgeFolder reports whether dir is a safe target for os.RemoveAll. It is a
+// hard guard against a misconfigured profile_dir nuking something important: the
+// path must be inside a managed profile folder named folder (Names.LegacyFolder)
+// and never the home dir, root, or a top-level path. Ownership markers at, above,
+// or below the target also make it unsafe. An empty folder refuses every path.
+// throwaway-purge relies on this guard.
+func safeToPurgeFolder(dir, folder string) bool {
+	if dir == "" || dir == "/" || dir == "." || folder == "" || folder == "." || folder == ".." || strings.ContainsRune(folder, filepath.Separator) {
+		return false
+	}
+	abs := dir
+	if !filepath.IsAbs(abs) {
+		// Refuse to purge relative paths — we cannot reason about their location.
+		return false
+	}
+	clean := filepath.Clean(abs)
+	if home, err := os.UserHomeDir(); err == nil && clean == filepath.Clean(home) {
+		return false
+	}
+	// Must live under a managed-profile parent named folder.
+	if !strings.Contains(clean, string(filepath.Separator)+folder+string(filepath.Separator)) &&
+		filepath.Base(filepath.Dir(clean)) != folder {
+		return false
+	}
+	// Require reasonable depth (e.g. .../Application Support/<folder>/<group>).
+	if strings.Count(clean, string(filepath.Separator)) < 3 {
+		return false
+	}
+
+	noMarker := func(path string) bool {
+		marker, err := ownershipMarkerOnPath(path)
+		return err == nil && marker == ""
+	}
+	missingTargetNoMarker := func(path string) bool {
+		_, err := os.Stat(abs)
+		return errors.Is(err, fs.ErrNotExist) && noMarker(path)
+	}
+	managedAncestor := ""
+	for p := filepath.Dir(clean); ; p = filepath.Dir(p) {
+		if filepath.Base(p) == folder {
+			managedAncestor = p
+		}
+		parent := filepath.Dir(p)
+		if parent == p {
+			break
+		}
+	}
+	if managedAncestor == "" {
+		return false
+	}
+	resolvedAncestor, err := resolvePurgePath(managedAncestor)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return missingTargetNoMarker(abs)
+		}
+		return false
+	}
+	if fi, err := os.Lstat(managedAncestor); err == nil && fi.Mode()&fs.ModeSymlink != 0 {
+		resolvedAncestor, err = filepath.EvalSymlinks(managedAncestor)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return missingTargetNoMarker(abs)
+			}
+			return false
+		}
+	} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	resolvedTarget, err := resolvePurgePath(abs)
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			return false
+		}
+		resolvedTarget = abs
+	}
+	ancestorInfo, err := os.Stat(resolvedAncestor)
+	if errors.Is(err, fs.ErrNotExist) {
+		return missingTargetNoMarker(resolvedTarget)
+	}
+	if err != nil || !ancestorInfo.IsDir() || strings.Count(resolvedTarget, string(filepath.Separator)) < 3 {
+		return false
+	}
+	contained, err := purgePathHasAncestorIdentity(ancestorInfo, resolvedTarget, false)
+	if err != nil || !contained {
+		return false
+	}
+	home, homeErr := os.UserHomeDir()
+	if homeErr == nil && filepath.IsAbs(home) {
+		resolvedHome, homeErr := filepath.EvalSymlinks(home)
+		if homeErr == nil {
+			homeInfo, homeErr := os.Stat(resolvedHome)
+			if homeErr == nil && homeInfo.IsDir() {
+				if os.SameFile(ancestorInfo, homeInfo) {
+					return false
+				}
+				ancestorContainsHome, err := purgePathHasAncestorIdentity(ancestorInfo, resolvedHome, true)
+				if err != nil || ancestorContainsHome {
+					return false
+				}
+				targetInfo, err := os.Lstat(resolvedTarget)
+				if errors.Is(err, fs.ErrNotExist) {
+					return noMarker(resolvedTarget)
+				}
+				if err != nil {
+					return false
+				}
+				targetContainsHome, err := purgePathHasAncestorIdentity(targetInfo, resolvedHome, true)
+				if err != nil || targetContainsHome {
+					return false
+				}
+			}
+		}
+	}
+	return noMarker(resolvedTarget)
+}
+
+// purgePathHasAncestorIdentity compares file identity, not path spelling. When
+// includePath is false it starts at the target's parent, leaving a final symlink
+// as the object RemoveAll removes.
+func purgePathHasAncestorIdentity(ancestor fs.FileInfo, path string, includePath bool) (bool, error) {
+	current := path
+	if !includePath {
+		current = filepath.Dir(current)
+	}
+	for {
+		info, err := os.Stat(current)
+		if errors.Is(err, fs.ErrNotExist) {
+			parent := filepath.Dir(current)
+			if parent == current {
+				return false, nil
+			}
+			current = parent
+			continue
+		}
+		if err != nil {
+			return false, err
+		}
+		if os.SameFile(ancestor, info) {
+			return true, nil
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			return false, nil
+		}
+		current = parent
+	}
+}
+
+// safeToPurgeInFolder is safeToPurgeFolder with an optional managed root. With
+// root == "" it IS safeToPurgeFolder (unchanged behaviour). With a root, the folder-name
+// requirement is replaced by identity-based containment: dir and root must be
+// absolute and dir free of ".." elements; root must pass ValidateManagedRoot
+// against the current home (by file identity, so spelling variants are caught);
+// dir must resolve to a directory directly inside the resolved root, not the root
+// itself, and not the home directory or any ancestor of it. Ownership (markers) is
+// checked separately by purgeManaged.
+func safeToPurgeInFolder(dir, root, folder string) bool {
+	if root == "" {
+		return safeToPurgeFolder(dir, folder)
+	}
+	if dir == "" || dir == "/" || dir == "." || !filepath.IsAbs(dir) || !filepath.IsAbs(root) {
+		return false
+	}
+	for _, el := range strings.Split(dir, string(filepath.Separator)) {
+		if el == ".." {
+			return false
+		}
+	}
+	homes := managedHomes()
+	if len(homes) == 0 {
+		return false
+	}
+	if validateManagedRoot(root, homes) != nil {
+		return false
+	}
+	rootR, err := resolve(root)
+	if err != nil {
+		return false
+	}
+	dirR, err := resolve(dir)
+	if err != nil {
+		return false
+	}
+	rootFI, err1 := os.Stat(rootR)
+	dirFI, err2 := os.Stat(dirR)
+	parFI, err3 := os.Stat(filepath.Dir(dirR))
+	if err1 != nil || err2 != nil || err3 != nil {
+		return false
+	}
+	if os.SameFile(dirFI, rootFI) || !os.SameFile(parFI, rootFI) {
+		return false
+	}
+	if sameAsAny(dirFI, homesChain(homes)) {
+		return false
+	}
+	return strings.Count(dirR, string(filepath.Separator)) >= 3
+}
+
+// ── Launch test seams ────────────────────────────────────────────────────────
+// Three package-level vars, each defaulting to the production implementation, so
+// a test can drive Launch ITSELF instead of a hand-rolled mirror of its logic (a
+// mirror still passes when a refactor moves or drops the branch it copies). Nothing in the
+// production path reassigns them, so default behavior is unchanged.
+
+// launchProfileInUse is the liveness check Launch uses before purging a throwaway
+// profile, and the reason it gives when it answers held. A package-level var so tests
+// can stub it without a process table. Defaults to profileHeld (held.go), the one
+// answer every deletion and emptying path shares; fail-safe by construction.
+var launchProfileInUse = profileHeld
+
+// launchPreFlight is the pre-flight gate Launch runs before spawning Chrome.
+// Seamed because the real PreFlight shells out to `security find-identity` and
+// stats the Chrome binary — environment state a purge-gate test must not depend on.
+var launchPreFlight = PreFlight
+
+// launchExec is the Chrome spawn Launch performs once every check has passed.
+// Seamed so tests exercise Launch without starting a real browser. Production
+// value is spawnChromeDetached (Start + 500 ms crash probe, then detach).
+var launchExec = spawnChromeDetached
+
+// launchExecQuiet is the spawn used instead of launchExec when
+// Config.QuietBrowserOutput is set. Seamed for the same reason.
+var launchExecQuiet = spawnChromeQuiet
+
+// purgeThrowawayProfileFolder removes the throwaway profile dir so the next launch
+// starts clean. No-op (not an error) if the dir does not yet exist. Refuses to
+// act on a path that fails safeToPurgeFolder (a bad profile path
+// must never trigger a destructive RemoveAll outside the managed-profile tree).
+// It takes an optional managed root (see safeToPurgeInFolder and purgeManaged). An
+// empty root is exactly the historical behaviour. With a root the directory must
+// also carry installation own's ownership marker for the hat named like the
+// directory. The legacy safety check is path-based; the removal then acts on the
+// folder that was checked (removeLegacyProfile), not on the name.
+func purgeThrowawayProfileFolder(dir, root string, own Owner, folder string) error {
+	return purgeThrowawayProfileFolderText(dir, root, own, folder, false)
+}
+
+// purgeThrowawayProfileFolderText is purgeThrowawayProfileFolder; newLayout (the hat's
+// InNewLayout) selects the longer refusal text for the legacy guard. It changes no
+// decision.
+func purgeThrowawayProfileFolderText(dir, root string, own Owner, folder string, newLayout bool) error {
+	return purgeThrowawayProfileFolderLog(dir, root, own, folder, newLayout, nil)
+}
+
+// purgeThrowawayProfileFolderLog is purgeThrowawayProfileFolderText; report receives the
+// outcome of the tombstone sweep after a managed-root purge.
+func purgeThrowawayProfileFolderLog(dir, root string, own Owner, folder string, newLayout bool, report sweepReport, held ...func(string) (bool, string)) error {
+	if dir == "" {
+		return nil
+	}
+	if root != "" {
+		hat, ok := strings.CutPrefix(filepath.Base(dir), ProfileDirPrefix)
+		if !ok || hat == "" {
+			return fmt.Errorf("refusing to delete %q: not a profile directory of this tool (name must start with %q)", dir, ProfileDirPrefix)
+		}
+		_, err := purgeManagedLog(dir, root, hat, own, report, held...)
+		return err
+	}
+	if _, err := os.Stat(dir); os.IsNotExist(err) {
+		return nil // nothing to purge — first launch
+	}
+	guard := func() error {
+		if !safeToPurgeFolder(dir, folder) {
+			// The longer text only for a group whose folder is <root>/hat-<name> of a configured
+			// profiles root (newLayout), where it can have been on markers; any other folder,
+			// whatever its name, keeps the historical text, byte for byte.
+			if newLayout && folder != "" && underLegacyFolder(dir, folder) {
+				return fmt.Errorf("refusing to purge profile_dir %q — it is under a %s managed-profile parent, so another purge safety check failed (for example an ownership marker at, above or below it; safety guard)", dir, folder)
+			}
+			return fmt.Errorf("refusing to purge unsafe profile_dir %q — must be a path under a %s managed-profile parent", dir, folder)
+		}
+		return nil
+	}
+	return removeLegacyProfile(dir, guard, held...)
+}
+
+// underLegacyFolder reports whether dir lies under a folder named folder, as
+// safeToPurgeFolder requires; only then is the longer refusal text true.
+func underLegacyFolder(dir, folder string) bool {
+	clean := filepath.Clean(dir)
+	return strings.Contains(clean, string(filepath.Separator)+folder+string(filepath.Separator)) ||
+		filepath.Base(filepath.Dir(clean)) == folder
+}
+
+// expandHome replaces a leading "~" with the current user's home directory.
+func expandHome(path string) string {
+	if !strings.HasPrefix(path, "~/") {
+		return path
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return path // best-effort
+	}
+	return filepath.Join(home, path[2:])
+}
+
+// SanitizeURLForLog strips path/query from a URL to avoid logging protected paths.
+// Returns the scheme+host only, e.g. "https://wan.example.invalid".
+// If url is empty or not parseable, returns "(homepage)".
+// Exported so callers outside the package can reuse
+// the same sanitization without duplicating the logic.
+func SanitizeURLForLog(rawURL string) string {
+	if rawURL == "" {
+		return "(homepage)"
+	}
+	// Find the scheme:// authority prefix, then locate the first path-level separator.
+	// E.g. "https://host/path?q=v" → scheme://host = "https://host".
+	// Skip past "scheme://" (8 chars for https://, 7 for http://).
+	schemeEnd := strings.Index(rawURL, "://")
+	if schemeEnd < 0 {
+		return rawURL // not a standard URL; return as-is
+	}
+	hostStart := schemeEnd + 3 // skip "://"
+	rest := rawURL[hostStart:]
+	// First '/' or '?' in the host portion marks the end of scheme+host.
+	for i, c := range rest {
+		if c == '/' || c == '?' {
+			return rawURL[:hostStart+i]
+		}
+	}
+	// No path or query — the whole URL is scheme+host.
+	return rawURL
+}
+
+// skipAfterRename handles the refusal of the check made after the folder was set aside:
+// a browser started after the first check. When the folder was put back (its old path
+// exists again) launch goes on without emptying it, like the first check, and says so.
+// When it could not be put back, it is false: the error already names the folder that
+// stays where it is, nothing was deleted, and launch stops rather than open a fresh one.
+func skipAfterRename(err error, profileDir, hat string, d Deps, log Logger, cfg Config) bool {
+	if !errors.Is(err, errHeldAfterRename) {
+		return false
+	}
+	var kept keptAside
+	if errors.As(err, &kept) {
+		if d.Notice != nil {
+			d.Notice(fmt.Sprintf("hat %q was not emptied: %v", hat, err))
+		}
+		return false
+	}
+	if _, serr := os.Lstat(profileDir); serr != nil {
+		return false
+	}
+	if d.Notice != nil {
+		d.Notice(fmt.Sprintf("hat %q was not emptied before launch: a browser started while it was being emptied; nothing was deleted and the folder is back in place; it opens with the data of the previous session", hat))
+	}
+	log.Info(cfg.event("launch.purge_skipped_in_use"), map[string]any{"group": hat, "profile_dir": profileDir})
+	return true
+}
