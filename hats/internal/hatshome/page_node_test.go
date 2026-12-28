@@ -189,7 +189,7 @@ func runPage(t *testing.T, scenario string) {
 		t.Fatal(err)
 	}
 	be := newDemoBackend()
-	s, err := New(Options{Listeners: lns, Name: name, Ticket: tk, Backend: be, OpenerPath: opener, Idle: 5 * time.Minute})
+	s, err := New(Options{Listeners: lns, Name: name, Ticket: tk, Hat: "work", Backend: be, OpenerPath: opener, Idle: 5 * time.Minute})
 	if err != nil {
 		t.Fatal(err)
 	}

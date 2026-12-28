@@ -408,3 +408,42 @@ func TestProveLeavesOtherOutputsUnchanged(t *testing.T) {
 		t.Errorf("usage: %d %q", rc, er)
 	}
 }
+
+// What the user sees after an apply that ran beside a launch on a Mac with no profiles
+// root, when the launch wrote the root marker into the root the apply made. The apply
+// keeps that root and does not record it; internal/browser shows that the record and the
+// folders are then exactly those of the earlier flow (the apply refused, the user ran it
+// again). Here that state is built (a root made and marked by this installation, not by
+// apply) and both endings are checked: one apply, and an apply run a second time. Both
+// exit 0 and prove fails install-record the same way, naming the root's marker.
+func TestApplyBesideLaunchKeptRootProveNamesIt(t *testing.T) {
+	e := newEnv(t)
+	e.writeConfig("")
+	if err := os.MkdirAll(filepath.Dir(e.root), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := browser.EnsureManaged(e.root, nil, browser.Owner{ID: testInstallationID}); err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for run := 1; run <= 2; run++ {
+		e.mustRun(t, "apply", "--config", e.cfgPath)
+		rc, out, got := proveResults(t, e)
+		if rc != 1 || got["install-record"] != "FAIL" || len(failing(got)) != 1 {
+			t.Fatalf("after apply %d: rc=%d failing %v\n%s", run, rc, failing(got), out)
+		}
+		var line string
+		for _, l := range strings.Split(out, "\n") {
+			if f := strings.Fields(l); len(f) > 1 && f[0] == "FAIL" && f[1] == "install-record" {
+				line = l
+			}
+		}
+		if !strings.Contains(line, "uninstall will not remove it") || !strings.Contains(line, e.markerPath("")) {
+			t.Errorf("after apply %d: %q\n%s", run, line, out)
+		}
+		lines = append(lines, line)
+	}
+	if lines[0] != lines[1] {
+		t.Errorf("a second apply changed what prove says:\n%s\n%s", lines[0], lines[1])
+	}
+}

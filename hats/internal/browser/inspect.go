@@ -752,10 +752,9 @@ func (c Config) InspectProfile(profileDir string) (InspectResult, error) {
 		CookieDomains []DomainStat `json:"cookie_domains,omitempty"`
 		LoginOrigins  []OriginStat `json:"login_origins,omitempty"`
 	}
-	b, err := json.Marshal(dataOnly{CookieDomains: result.CookieDomains, LoginOrigins: result.LoginOrigins})
-	if err != nil {
-		return InspectResult{}, fmt.Errorf("inspect: marshal: %w", err)
-	}
+	// json.Marshal cannot fail here: the rows hold only strings and ints, and
+	// TestInspectRowsHoldOnlyStringsAndInts keeps it so.
+	b, _ := json.Marshal(dataOnly{CookieDomains: result.CookieDomains, LoginOrigins: result.LoginOrigins})
 	if err := scanSecrets(b); err != nil {
 		return InspectResult{}, fmt.Errorf("inspect: %w", err)
 	}

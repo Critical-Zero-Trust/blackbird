@@ -191,7 +191,7 @@ func TestRealLoopbackEndToEnd(t *testing.T) {
 	b := newFakeBackend()
 	tk, _ := NewTicket()
 	name, _ := NewName()
-	s, err := New(Options{Listeners: lns, Name: name, Ticket: tk, Backend: b, Idle: 400 * time.Millisecond})
+	s, err := New(Options{Listeners: lns, Name: name, Ticket: tk, Hat: "work", Backend: b, Idle: 400 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +266,7 @@ func TestRealLoopbackIdleStopWithRealClock(t *testing.T) {
 	}
 	tk, _ := NewTicket()
 	name, _ := NewName()
-	s, err := New(Options{Listeners: lns, Name: name, Ticket: tk, Backend: newFakeBackend(), Idle: 150 * time.Millisecond, TicketTTL: time.Hour})
+	s, err := New(Options{Listeners: lns, Name: name, Ticket: tk, Hat: "work", Backend: newFakeBackend(), Idle: 150 * time.Millisecond, TicketTTL: time.Hour})
 	if err != nil {
 		t.Fatal(err)
 	}

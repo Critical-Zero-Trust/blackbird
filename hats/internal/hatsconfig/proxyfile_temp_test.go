@@ -30,7 +30,7 @@ func onlyEmptyTemps(t *testing.T, dir string, others int) {
 }
 
 // The error path deletes nothing, whatever sits at the temporary name.
-func TestRound3_ErrorPathDeletesNothing(t *testing.T) {
+func TestErrorPathDeletesNothing(t *testing.T) {
 	notRoot(t)
 	for name, mk := range map[string]func(p string){
 		"user file":    func(p string) { os.WriteFile(p, []byte("user data\n"), 0o600) },
@@ -76,7 +76,7 @@ func TestRound3_ErrorPathDeletesNothing(t *testing.T) {
 }
 
 // A proxy address's host follows the host rule; port 1 to 65535.
-func TestRound3_ProxyAddressFollowsHostRule(t *testing.T) {
+func TestProxyAddressFollowsHostRule(t *testing.T) {
 	bad := []string{"999.999.999.999:3128", "1.2.3.4.5:3128", "example.123:3128", "198.051.100.1:3128",
 		"127.1:3128", "0x7f000001:3128", "2130706433:3128", "256.1.1.1:3128"}
 	good := []string{"proxy.example.test:3128", privateIP(10, 0, 0, 1) + ":3128", privateIP(172, 16, 0, 1) + ":3128", privateIP(192, 168, 0, 1) + ":3128", "192.0.2.255:1", "a-b.example.test:65535"}
@@ -103,7 +103,7 @@ func TestRound3_ProxyAddressFollowsHostRule(t *testing.T) {
 }
 
 // A foreign file put at the temporary name is not installed.
-func TestRound3_ForeignFileAtTemporaryNameIsRefused(t *testing.T) {
+func TestForeignFileAtTemporaryNameIsRefused(t *testing.T) {
 	notRoot(t)
 	dir := hatsDir(t)
 	path, _, err := proxyFile(goldenProxy()).WriteProxyFile(dir)
@@ -137,7 +137,7 @@ func TestRound3_ForeignFileAtTemporaryNameIsRefused(t *testing.T) {
 }
 
 // The pre-rename check pins the size (same file, same time, other size).
-func TestRound3_SizeChangeBeforeRenameIsRefused(t *testing.T) {
+func TestSizeChangeBeforeRenameIsRefused(t *testing.T) {
 	notRoot(t)
 	dir := hatsDir(t)
 	path, _, err := proxyFile(goldenProxy()).WriteProxyFile(dir)

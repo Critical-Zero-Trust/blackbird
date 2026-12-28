@@ -28,7 +28,7 @@ func serveRealBackend(t *testing.T, e *env) *pageClient {
 	port, _ := hatshome.Port(lns)
 	name, _ := hatshome.NewName()
 	ticket, _ := hatshome.NewTicket()
-	srv, err := hatshome.New(hatshome.Options{Listeners: lns, Name: name, Ticket: ticket, Backend: newPageBackend(e.a, e.cfgPath)})
+	srv, err := hatshome.New(hatshome.Options{Listeners: lns, Name: name, Ticket: ticket, Hat: "keep", Backend: newPageBackend(e.a, e.cfgPath)})
 	if err != nil {
 		t.Fatal(err)
 	}

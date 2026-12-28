@@ -62,7 +62,12 @@ type Options struct {
 	Name string
 	// Ticket is the one-time ticket the page exchanges for a session key
 	// (see NewTicket). It is never logged.
-	Ticket  string
+	Ticket string
+	// Hat is the name of the hat that `blackbird hats home` started Chrome in
+	// for this page. The ticket is issued for this hat: a session request that
+	// names another hat is refused, and the page shows this hat, never one a
+	// request names. Nothing a request sends can change it.
+	Hat     string
 	Backend Backend
 	// OpenerPath is the file from WriteOpener, if any. The server deletes it
 	// when the ticket is used, when the ticket expires and when it stops.
@@ -102,6 +107,8 @@ type Server struct {
 	opener  string
 	openOne sync.Once
 
+	hat string // the hat this page and its ticket were started for; never changed
+
 	mu         sync.Mutex
 	ticket     string
 	ticketUsed bool
@@ -128,6 +135,9 @@ func New(o Options) (*Server, error) {
 	if !validName(o.Name) {
 		return nil, errors.New("hatshome: name must come from NewName")
 	}
+	if o.Hat == "" || !plainText(o.Hat, maxName) {
+		return nil, errors.New("hatshome: the hat the page is started for must be named")
+	}
 	port, err := checkListeners(o.Listeners)
 	if err != nil {
 		return nil, err
@@ -140,6 +150,7 @@ func New(o Options) (*Server, error) {
 		ttl:     o.TicketTTL,
 		logf:    o.Logf(),
 		ticket:  o.Ticket,
+		hat:     o.Hat,
 		opener:  o.OpenerPath,
 		stop:    make(chan struct{}),
 	}
@@ -310,6 +321,9 @@ func markAuthed(r *http.Request) {
 
 // Handler returns the handler, for tests that do not need a listener.
 func (s *Server) Handler() http.Handler { return http.HandlerFunc(s.serveHTTP) }
+
+// Hat is the name of the hat the page was started for (Options.Hat).
+func (s *Server) Hat() string { return s.hat }
 
 // URL is the page's address without the ticket.
 func (s *Server) URL() string { return s.origin + "/" }

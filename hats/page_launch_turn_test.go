@@ -43,7 +43,7 @@ func r4Backend(t *testing.T, nHats int) (*pageBackend, *env, *atomic.Int32, chan
 
 // 200 launches queue behind one that is running; every client leaves; the running one
 // ends; none of the 200 is started afterwards.
-func TestR4_LaunchesOfClientsThatLeftAreNotStarted(t *testing.T) {
+func TestLaunchesOfClientsThatLeftAreNotStarted(t *testing.T) {
 	b, _, started, hold := r4Backend(t, 0)
 	first := make(chan error, 1)
 	go func() { _, err := b.Launch(context.Background(), "keep"); first <- err }()
@@ -78,7 +78,7 @@ func TestR4_LaunchesOfClientsThatLeftAreNotStarted(t *testing.T) {
 
 // A launch that does not get its turn within the limit from its arrival answers busy and
 // is not started afterwards.
-func TestR4_LaunchThatDoesNotGetItsTurnAnswersBusyAndIsNeverStarted(t *testing.T) {
+func TestLaunchThatDoesNotGetItsTurnAnswersBusyAndIsNeverStarted(t *testing.T) {
 	old := pageLockBudget
 	pageLockBudget = 400 * time.Millisecond
 	defer func() { pageLockBudget = old }()
@@ -118,7 +118,7 @@ func TestR4_LaunchThatDoesNotGetItsTurnAnswersBusyAndIsNeverStarted(t *testing.T
 // Behind the page: nine launch requests of different hats that arrive together are taken in turn and
 // all open when each gets its turn in time. (The page itself opens one hat at a time and drops a press
 // made while another hat is opening; that is the page's own rule, in app.js, not this server's.)
-func TestR4_NineHatsPressedQuicklyAllOpen(t *testing.T) {
+func TestNineHatsPressedQuicklyAllOpen(t *testing.T) {
 	b, _, started, _ := r4Backend(t, 9)
 	var wg sync.WaitGroup
 	errs := make(chan error, 9)
@@ -145,7 +145,7 @@ func TestR4_NineHatsPressedQuicklyAllOpen(t *testing.T) {
 
 // The limit from arrival for the default hat and for the start page: held behind an
 // earlier change, each answers busy at its own deadline and is not written afterwards.
-func TestR4_SetDefaultAndSetStartPageAnswerBusyFromArrivalAndAreNotWrittenLater(t *testing.T) {
+func TestSetDefaultAndSetStartPageAnswerBusyFromArrivalAndAreNotWrittenLater(t *testing.T) {
 	old := pageLockBudget
 	pageLockBudget = 400 * time.Millisecond
 	defer func() { pageLockBudget = old }()
@@ -204,7 +204,7 @@ func TestR4_SetDefaultAndSetStartPageAnswerBusyFromArrivalAndAreNotWrittenLater(
 
 // The turn comes at the moment the client leaves: the launch is not started. The seam
 // cancels the request just after the turn was given.
-func TestR4_TurnThatComesAsTheClientLeavesStartsNothing(t *testing.T) {
+func TestTurnThatComesAsTheClientLeavesStartsNothing(t *testing.T) {
 	b, _, started, hold := r4Backend(t, 0)
 	close(hold)
 	ctx, gone := context.WithCancel(context.Background())

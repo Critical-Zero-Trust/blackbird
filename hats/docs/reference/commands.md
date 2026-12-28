@@ -59,13 +59,14 @@ commands:
                                                nothing else; profile data and the machine-wide policy are never
                                                touched (never as root; run again changes nothing)
   remove   <HAT> [--config PATH] [--yes] [--dry-run]
-                                               delete the profile data of one durable hat (its folder and
-                                               marker), after checking it again: this installation's marker, no
-                                               running browser; asks you to type the hat name unless --yes (and
-                                               refuses without a terminal and without --yes); never as root. The
-                                               hat's entry in the configuration is NOT edited: the next launch
-                                               of that hat starts empty. Throwaway hats are refused (their data
-                                               is emptied when the hat is opened, unless a browser is already using it)
+                                               delete the profile data of one hat (its folder and marker), after
+                                               checking it again: this installation's marker, no running
+                                               browser; asks you to type the hat name unless --yes (and refuses
+                                               without a terminal and without --yes); never as root. The hat's
+                                               entry in the configuration is NOT edited: the next launch of that
+                                               hat starts empty. For a throwaway hat it deletes the data its
+                                               last session left, which otherwise stays until the hat is opened
+                                               again (a folder holding only its marker has nothing to remove)
   prove    [--config PATH]                     check, read-only, that the installed state matches the
                                                configuration: one line per check (pass, FAIL or not checked);
                                                exit 1 if any check fails or could not be made (the policy check, which has no meaning off macOS, is not counted there). It resolves links
@@ -87,6 +88,16 @@ commands:
                                                or another owner's marker)
   policy remove  [--config PATH]               remove that file, only if this installation's marker is in it
                                                (root only)
+  update                                       update the program from the latest GitHub release,
+                                               when ./install.sh installed it: runs the update script
+                                               that install.sh put next to the program (blackbird-update.sh),
+                                               which contacts GitHub; this program does not. The release must
+                                               be marked immutable by GitHub and its archive must match
+                                               GitHub's SHA-256 digest; the update runs the release's
+                                               install.sh, keeps the old program as blackbird.previous, runs
+                                               prove, and puts the old program back if prove fails. A Homebrew
+                                               install is told to use brew upgrade; a program built by hand
+                                               is told how to update by hand (never as root)
   version                                      print the version
 
 exit codes: 0 ok, 1 runtime failure, 2 usage error
@@ -107,11 +118,12 @@ exit codes: 0 ok, 1 runtime failure, 2 usage error
 | `blackbird hats start-page [VALUE] [--config PATH]` | show the start page, or set it to hats or browser: with hats a durable hat opened without --url opens the hats page; if the page cannot start the hat opens on Chrome's own page; each such launch starts a page of its own, a hat opened from the page does not |
 | `blackbird hats apply [--config PATH] [--dry-run]` | create the profiles root, one folder per hat and their ownership markers, and record what it created (never as root; never deletes or moves anything; run again changes nothing) |
 | `blackbird hats uninstall [--config PATH] [--dry-run]` | remove what apply created and recorded, after checking each entry again: only this installation's markers, and folders holding nothing else; profile data and the machine-wide policy are never touched (never as root; run again changes nothing) |
-| `blackbird hats remove <HAT> [--config PATH] [--yes] [--dry-run]` | delete the profile data of one durable hat (its folder and marker), after checking it again: this installation's marker, no running browser; asks you to type the hat name unless --yes (and refuses without a terminal and without --yes); never as root. The hat's entry in the configuration is NOT edited: the next launch of that hat starts empty. Throwaway hats are refused (their data is emptied when the hat is opened, unless a browser is already using it) |
+| `blackbird hats remove <HAT> [--config PATH] [--yes] [--dry-run]` | delete the profile data of one hat (its folder and marker), after checking it again: this installation's marker, no running browser; asks you to type the hat name unless --yes (and refuses without a terminal and without --yes); never as root. The hat's entry in the configuration is NOT edited: the next launch of that hat starts empty. For a throwaway hat it deletes the data its last session left, which otherwise stays until the hat is opened again (a folder holding only its marker has nothing to remove) |
 | `blackbird hats prove [--config PATH]` | check, read-only, that the installed state matches the configuration: one line per check (pass, FAIL or not checked); exit 1 if any check fails or could not be made (the policy check, which has no meaning off macOS, is not counted there). It resolves links above the profiles root and at the configuration path as launch does, and says where they lead; a link inside the installation is a finding |
 | `blackbird hats doctor [--config PATH]` | explain, read-only, what hats finds: the checks prove makes, then the hats page and editing (running pages, left-over opener folders, files of an interrupted edit), then what it can see that is not this installation's (a policy file, launch agents and markers of other owners: counted or described, never changed). Unlike prove, which answers only whether this installation matches its configuration, doctor also lists those other things, and they never change its exit code, which is prove's over this installation's own checks, except that a policy file that is a readable regular file and unmarked or marked by another owner does not make it 1 |
 | `blackbird hats policy install [--config PATH] [--dry-run]` | write the machine-wide Chrome policy file, marked as this installation's (root only; refuses a file with no marker or another owner's marker) |
 | `blackbird hats policy remove [--config PATH]` | remove that file, only if this installation's marker is in it (root only) |
+| `blackbird hats update` | update the program from the latest GitHub release, when ./install.sh installed it: runs the update script that install.sh put next to the program (blackbird-update.sh), which contacts GitHub; this program does not. The release must be marked immutable by GitHub and its archive must match GitHub's SHA-256 digest; the update runs the release's install.sh, keeps the old program as blackbird.previous, runs prove, and puts the old program back if prove fails. A Homebrew install is told to use brew upgrade; a program built by hand is told how to update by hand (never as root). The upgrade from version 0.1.0 is not tested in this release |
 | `blackbird hats version` | print the version |
 
 ## Options
@@ -137,7 +149,7 @@ exit codes: 0 ok, 1 runtime failure, 2 usage error
 
 ## Not available in this version
 
-- removal of profile data by any command but `blackbird hats remove` (one durable hat, on request); `blackbird hats uninstall` never removes profile data, and throwaway profiles are removed at launch
+- removal of profile data by any command but `blackbird hats remove` (one hat, on request); `blackbird hats uninstall` never removes profile data, and throwaway profiles are removed at launch
 - machine-wide browser policy (only by the separate, root-only `blackbird hats policy install`; apply never writes it)
 - proxy file generation
 - background cleanup agent (throwaway profiles are purged at launch only)
@@ -145,8 +157,4 @@ exit codes: 0 ok, 1 runtime failure, 2 usage error
 
 ## Planned commands (not built)
 
-**Planned.** These commands are written in the guide as they would be typed, `blackbird hats <name>`. None of them exists in this version, and none of them has been tested.
-
-| Command | What it would do |
-|---|---|
-| `blackbird hats update` | Check for the latest release and update a GitHub install: run the installer's checks, build, replace the program and run prove. |
+None. Every command the guide writes as `blackbird hats <name>` is in the usage text above.

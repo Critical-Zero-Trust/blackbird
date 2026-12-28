@@ -15,14 +15,14 @@ import (
 func TestPolicyEmitSentences(t *testing.T) {
 	// a key that the policy must never carry, spelled with a character reference
 	err := refuseDataDestroyingKeys([]byte("<plist><dict><key>&#70;orceEphemeralProfiles</key></dict></plist>"))
-	want := `browser emit: refusing to emit the policy: a <key> element decodes to "ForceEphemeralProfiles", which the policy must never carry (it acts on every profile that reads the file); the text spells it in an encoded form (character reference, entity, CDATA or split text) — remove it from the browser: policy strings`
+	want := `browser policy: refusing to emit the policy: a <key> element decodes to "ForceEphemeralProfiles", which the policy must never carry (it acts on every profile that reads the file); the text spells it in an encoded form (character reference, entity, CDATA or split text) — remove it from the browser: policy strings`
 	if err == nil || err.Error() != want {
 		t.Errorf("encoded key: %v", err)
 	}
 	// a comment line that holds two hyphens would end the comment early
 	cfg := testConfig()
 	cfg.Names.PlistBanner = []string{"managed -- by hand"}
-	if _, err := ChromePlistEmitter(cfg); err == nil || err.Error() != `browser emit: build plist data: browser emit: plist comment line contains "--"` {
+	if _, err := ChromePlistEmitter(cfg); err == nil || err.Error() != `browser policy: build plist data: browser policy: plist comment line contains "--"` {
 		t.Errorf("comment: %v", err)
 	}
 	// control: the same configuration without the hyphens emits
@@ -127,11 +127,11 @@ func TestPolicyInstallStepSentences(t *testing.T) {
 // that cannot run on its data, each with its own sentence. The program's own template is
 // replaced here by wrong ones, because the real one parses and runs.
 func TestRenderPlistSentences(t *testing.T) {
-	if _, err := renderPlist("<plist>{{.Open</plist>", struct{ Open string }{"x"}); err == nil || !strings.HasPrefix(err.Error(), "browser emit: parse plist template: ") {
+	if _, err := renderPlist("<plist>{{.Open</plist>", struct{ Open string }{"x"}); err == nil || !strings.HasPrefix(err.Error(), "browser policy: parse plist template: ") {
 		t.Errorf("parse: %v", err)
 	}
 	// a field the data does not have
-	if _, err := renderPlist("<plist>{{.NoSuchField}}</plist>", struct{ Open string }{"x"}); err == nil || !strings.HasPrefix(err.Error(), "browser emit: execute plist template: ") {
+	if _, err := renderPlist("<plist>{{.NoSuchField}}</plist>", struct{ Open string }{"x"}); err == nil || !strings.HasPrefix(err.Error(), "browser policy: execute plist template: ") {
 		t.Errorf("execute: %v", err)
 	}
 	// control: a right template on right data renders

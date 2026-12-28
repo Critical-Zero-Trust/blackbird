@@ -56,6 +56,15 @@ var applyBeforeRootHandle = func(string) {}
 // in which another program can swap that path.
 var applyAfterMkdir = func(string) {}
 
+// applyBeforeMadeLstat is a test seam called with the root's path between this call's
+// Mkdir of it and the Lstat that takes the made folder's identity: the instant nothing
+// ties to the Mkdir (see EnsureManagedJournaled).
+var applyBeforeMadeLstat = func(string) {}
+
+// applyKeptMade is a test seam called with the root's path when this call kept a root
+// its own Mkdir made because another command of this installation marked it.
+var applyKeptMade = func(string) {}
+
 // applyAfterMarker is a test seam called with the marker's path right after this
 // call's exclusive create of it succeeded, before the identity re-check.
 var applyAfterMarker = func(string) {}
@@ -150,6 +159,14 @@ func EnsureManaged(root string, hats []ManagedHat, own Owner) (EnsureResult, err
 // was created by this run and is not recorded. The window that remains is the instant
 // between the Mkdir and the open: a program that replaced the new folder with an empty
 // folder of its own in that instant cannot be told from it.
+//
+// A root this call made whose marker another command of this installation wrote (a
+// launch started at the same moment) is kept and not recorded, and the run goes on. The
+// folder is compared with what an Lstat right after the Mkdir saw; nothing ties that
+// Lstat to the Mkdir, so a folder carrying this installation's root marker (with or
+// without other content) swapped in during the instant between the two is also kept, not
+// recorded, and the hat folders are made inside it, as for a marked root that existed
+// before the run. A marker of another installation there is refused.
 func EnsureManagedJournaled(root string, hats []ManagedHat, own Owner, j ApplyJournal) (EnsureResult, error) {
 	own.AdoptLegacy = false
 	root = filepath.Clean(root)
@@ -174,6 +191,7 @@ func EnsureManagedJournaled(root string, hats []ManagedHat, own Owner, j ApplyJo
 
 	// The root folder: only this call's own Mkdir counts. The parent must exist.
 	rootMade := false
+	var madeInfo os.FileInfo // the folder this call's Mkdir made, looked at at once
 	if _, err := os.Lstat(root); errors.Is(err, fs.ErrNotExist) {
 		applyBeforeCreate(root)
 		if err := os.Mkdir(root, 0o700); err != nil {
@@ -182,6 +200,8 @@ func EnsureManagedJournaled(root string, hats []ManagedHat, own Owner, j ApplyJo
 			}
 		} else {
 			rootMade = true
+			applyBeforeMadeLstat(root)
+			madeInfo, _ = os.Lstat(root)
 			applyAfterMkdir(root)
 		}
 	}
@@ -202,8 +222,28 @@ func EnsureManagedJournaled(root string, hats []ManagedHat, own Owner, j ApplyJo
 	if st == RootAbsent {
 		return done, notRecorded(errors.New("profiles root vanished while it was being created"), folders, nil)
 	}
+	// markedByOther handles a root this call's Mkdir made whose marker another command
+	// wrote (a launch started at the same moment, say). The root is never recorded: a made
+	// folder goes into the record only with this call's own marker. When the folder is still
+	// the very folder the Mkdir made, the marker is judged below like any other (it must be
+	// this installation's root marker) and the run goes on with the root kept, exactly as if
+	// the other command had made it first. A different folder at the path is refused.
+	// Until that marker has passed, an error still names the folder as made and not recorded.
+	keptMade := false
+	markedByOther := func() error {
+		if applyMadeMarkedRefuses || madeInfo == nil {
+			return errMadeNotOurs
+		}
+		if fi, err := os.Lstat(root); err != nil || !os.SameFile(fi, madeInfo) {
+			return errMadeNotOurs
+		}
+		keptMade = true
+		return nil
+	}
 	if rootMade && st != RootEmpty {
-		return done, notRecorded(errMadeNotOurs, folders, nil)
+		if err := markedByOther(); err != nil {
+			return done, notRecorded(err, folders, nil)
+		}
 	}
 	if st == RootEmpty {
 		made, err := writeRootMarker(root, homes, own)
@@ -211,7 +251,7 @@ func EnsureManagedJournaled(root string, hats []ManagedHat, own Owner, j ApplyJo
 			markers = append(markers, filepath.Join(root, RootMarkerName))
 		}
 		if err == nil && rootMade && !made {
-			err = errMadeNotOurs
+			err = markedByOther()
 		}
 		if err != nil {
 			return done, notRecorded(err, folders, markers)
@@ -223,6 +263,16 @@ func EnsureManagedJournaled(root string, hats []ManagedHat, own Owner, j ApplyJo
 		return done, notRecorded(err, folders, markers)
 	}
 	defer rh.Close()
+	if keptMade {
+		// The marker is this installation's and another command wrote it: the root is kept,
+		// provided the handle is still on the very folder the Mkdir made.
+		if hi, err := rh.Stat("."); err != nil || !os.SameFile(hi, madeInfo) {
+			return done, notRecorded(errMadeNotOurs, folders, markers)
+		}
+		folders = nil
+		done.Kept = append(done.Kept, root)
+		applyKeptMade(root)
+	}
 	// Every check on the root has passed: only now is it recorded.
 	if err := note(folders, markers); err != nil {
 		return done, err
@@ -239,6 +289,11 @@ func EnsureManagedJournaled(root string, hats []ManagedHat, own Owner, j ApplyJo
 // errMoved says the folder this call made is no longer what its path names; nothing
 // about that path is recorded.
 var errMoved = errors.New("the folder this run made is no longer at its path (another program moved or replaced it); nothing about it was recorded")
+
+// applyMadeMarkedRefuses is a test seam (false in production). Set to true it brings back
+// the 0.1 behaviour, where a root this call made and another command of this installation
+// marked was a refusal; the apply-beside-launch race test uses it as its control.
+var applyMadeMarkedRefuses = false
 
 // errMadeNotOurs says a folder this run's Mkdir made turned out to carry a marker this run did
 // not create (or the root was not empty for this run's own exclusive marker create): the

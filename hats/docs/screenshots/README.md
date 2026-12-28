@@ -1,8 +1,8 @@
 # Screenshots
 
-The pages in this documentation refer to screenshots by the names below. All the pictures in this folder were taken in real Chrome on a disposable macOS virtual machine (a test user name, a test host name and a test page on `127.0.0.1`) by a scripted run of the journeys, with `blackbird hats`. The files named `j1` to `j9` show the journeys of the command line and the four `j18` pictures show the hats page. Every check of the pictured journeys, `j1` to `j9` and `j18`, was proven against a control in that run; this statement covers those journeys only. The pictures of `j1` to `j9` are evidence for the statements in the pages that cite those journeys: one guest set-up, one Chrome version. The PNG files hold the picture data only, with no metadata.
+The pages in this documentation refer to screenshots by the names below. All the pictures in this folder were taken in real Chrome on a disposable macOS virtual machine (a test user name, a test host name and a test page on `127.0.0.1`) by scripted runs of the journeys, with `blackbird hats`. The files named `j1` to `j9` show the journeys of the command line and come from a run on 23 December 2026, on a build earlier than the released one. The four `j18` pictures show the hats page and come from a run of the released source on 28 December 2026. Every check of the pictured journeys, `j1` to `j9` in the first run and `j18` in the second, was proven against a control; this statement covers those journeys only. The pictures of `j1` to `j9` are evidence for the statements in the pages that cite those journeys: one guest set-up, one Chrome version. The PNG files hold the picture data only, with no metadata.
 
-The test page in the pictures has a short test code in its title; that is only the name of the page used in the test, not a feature of hats. Three things in the images are not caused by hats: a red "1" update badge on System Settings in the Dock, Chrome's own "command line flags manually set" notice on its policy page (`j8-01`), and Chrome's own "Set up automatic updates" bar in the second window of `j18-04`.
+The test page in the `j1` to `j9` pictures has a short test code in its title; that is only the name of the page used in the test, not a feature of hats. Two things in the images are not caused by hats: a red "1" update badge on System Settings in the Dock, and Chrome's own "command line flags manually set" notice on its policy page (`j8-01`).
 
 | Name | What it shows | Used on (besides guide.md) |
 |---|---|---|
@@ -24,9 +24,9 @@ The test page in the pictures has a short test code in its title; that is only t
 | `j8-02-blocked-action.png` | Optional policy: Chrome's password manager settings page with "Offer to save passwords" switched off by the installed policy | policy.md |
 | `j9-01-uninstall-output.png` | Uninstall: the output of `blackbird hats uninstall`, saved to a file by the test run and shown with `cat` | upgrade-and-uninstall.md |
 | `j9-02-launch-after-uninstall.png` | Uninstall: a launch attempt after uninstall and deleting the configuration, with its message | upgrade-and-uninstall.md |
-| `j18-01-hats-page.png` | The hats page: the landing view, Choose a hat, with the local-only sentence | guide.md |
+| `j18-01-hats-page.png` | The hats page: the landing view, one button for each hat, with the "Started for:" line and the local-only sentence | guide.md |
 | `j18-02-configuration-view.png` | The hats page: the configuration view | guide.md |
 | `j18-03-add-form.png` | The hats page: the add form open | guide.md |
-| `j18-04-two-hat-windows.png` | Two hat windows side by side, each with its own colour and name | guide.md |
+| `j18-04-two-hat-windows.png` | Two hat windows side by side, each with its own colour | guide.md |
 
 The only names that show in the pictures are the test user's name, the test host's name and the test page's title, none of which belongs to a real person or machine.

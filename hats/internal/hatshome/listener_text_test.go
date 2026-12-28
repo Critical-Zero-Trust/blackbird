@@ -19,7 +19,7 @@ func TestListeners_TwoOfOneFamilyRefusedWithText(t *testing.T) {
 		{"two IPv4", []net.Listener{newStubListener(4000), newStubListener(4000)}, "hatshome: two IPv4 listeners"},
 		{"two IPv6", []net.Listener{newStubListener6(4000), newStubListener6(4000)}, "hatshome: two IPv6 listeners"},
 	} {
-		_, err := New(Options{Listeners: c.ls, Name: testName, Ticket: tk, Backend: newFakeBackend()})
+		_, err := New(Options{Listeners: c.ls, Name: testName, Ticket: tk, Hat: "work", Backend: newFakeBackend()})
 		if err == nil {
 			t.Errorf("%s: accepted", c.name)
 			continue
@@ -29,7 +29,7 @@ func TestListeners_TwoOfOneFamilyRefusedWithText(t *testing.T) {
 		}
 	}
 	// Control: one of each family on one port is accepted.
-	if _, err := New(Options{Listeners: []net.Listener{newStubListener(4000), newStubListener6(4000)}, Name: testName, Ticket: tk, Backend: newFakeBackend()}); err != nil {
+	if _, err := New(Options{Listeners: []net.Listener{newStubListener(4000), newStubListener6(4000)}, Name: testName, Ticket: tk, Hat: "work", Backend: newFakeBackend()}); err != nil {
 		t.Errorf("control: %v", err)
 	}
 }

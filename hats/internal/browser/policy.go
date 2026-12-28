@@ -213,12 +213,12 @@ func ChromePlistEmitter(cfg Config) ([]byte, error) {
 		if cfg.Names.EmitCommand != "" {
 			hint = " — run `" + cfg.Names.EmitCommand + "` only when browser: is configured"
 		}
-		return nil, fmt.Errorf("browser: block is absent in catalog%s", hint)
+		return nil, fmt.Errorf("browser: the configuration has no browser block%s", hint)
 	}
 
 	data, err := buildPlistData(cfg)
 	if err != nil {
-		return nil, fmt.Errorf("browser emit: build plist data: %w", err)
+		return nil, fmt.Errorf("browser policy: build plist data: %w", err)
 	}
 
 	out, err := renderPlist(plistTemplate, data)
@@ -237,11 +237,11 @@ func ChromePlistEmitter(cfg Config) ([]byte, error) {
 func renderPlist(text string, data any) ([]byte, error) {
 	tmpl, err := template.New("plist").Parse(text)
 	if err != nil {
-		return nil, fmt.Errorf("browser emit: parse plist template: %w", err)
+		return nil, fmt.Errorf("browser policy: parse plist template: %w", err)
 	}
 	var buf bytes.Buffer
 	if err := tmpl.Execute(&buf, data); err != nil {
-		return nil, fmt.Errorf("browser emit: execute plist template: %w", err)
+		return nil, fmt.Errorf("browser policy: execute plist template: %w", err)
 	}
 	return buf.Bytes(), nil
 }
@@ -265,7 +265,7 @@ var dataDestroyingKeys = []string{"ForceEphemeralProfiles", "ClearBrowsingDataOn
 func refuseDataDestroyingKeys(out []byte) error {
 	for _, k := range dataDestroyingKeys {
 		if bytes.Contains(out, []byte(k)) {
-			return fmt.Errorf("browser emit: refusing to emit the policy: the rendered text contains the key name %q, which the policy must never carry (it acts on every profile that reads the file); this also refuses a catalog value that merely contains the name as text — remove it from the browser: policy strings", k)
+			return fmt.Errorf("browser policy: refusing to emit the policy: the rendered text contains the key name %q, which the policy must never carry (it acts on every profile that reads the file); this also refuses a configuration value that merely contains the name as text — remove it from the browser: policy strings", k)
 		}
 	}
 	dec := xml.NewDecoder(bytes.NewReader(out))
@@ -277,7 +277,7 @@ func refuseDataDestroyingKeys(out []byte) error {
 			break
 		}
 		if err != nil {
-			return fmt.Errorf("browser emit: refusing to emit the policy: the rendered text is not readable XML, so it cannot be checked for the keys the policy must never carry: %w", err)
+			return fmt.Errorf("browser policy: refusing to emit the policy: the rendered text is not readable XML, so it cannot be checked for the keys the policy must never carry: %w", err)
 		}
 		switch t := tok.(type) {
 		case xml.StartElement:
@@ -298,7 +298,7 @@ func refuseDataDestroyingKeys(out []byte) error {
 					got := strings.TrimSpace(text.String())
 					for _, k := range dataDestroyingKeys {
 						if got == k {
-							return fmt.Errorf("browser emit: refusing to emit the policy: a <key> element decodes to %q, which the policy must never carry (it acts on every profile that reads the file); the text spells it in an encoded form (character reference, entity, CDATA or split text) — remove it from the browser: policy strings", k)
+							return fmt.Errorf("browser policy: refusing to emit the policy: a <key> element decodes to %q, which the policy must never carry (it acts on every profile that reads the file); the text spells it in an encoded form (character reference, entity, CDATA or split text) — remove it from the browser: policy strings", k)
 						}
 					}
 				}
@@ -540,7 +540,7 @@ func plistComment(lines []string, fallback string) (string, error) {
 	}
 	for _, l := range lines {
 		if strings.Contains(l, "--") {
-			return "", fmt.Errorf("browser emit: plist comment line contains \"--\"")
+			return "", fmt.Errorf("browser policy: plist comment line contains \"--\"")
 		}
 	}
 	return "<!-- " + strings.Join(lines, "\n         ") + " -->", nil

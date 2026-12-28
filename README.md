@@ -2,7 +2,7 @@
 
 hats gives each of your browser identities its own Chrome profile folder, its own colour, and a launcher that opens Chrome into one of them. It is a small Go program for macOS, used from Terminal or from a local page in your browser. The full documentation is in [docs/](hats/docs/index.md).
 
-> **Released as 0.1.0 on 2026-12-24.** blackbird_hats has no `update` command. The release archive and the Homebrew recipe exist. Before the release, Homebrew installed the program in tests from a local recipe and a local archive. No run has used the recipe or the archive at its public address, so those routes are still marked **Planned.** A step marked **Works today.** runs from a copy of this source.
+> **Released as source (v0.2.0) on 2026-12-28.** The GitHub release with the archive, and the Homebrew recipe's address, follow; until then those routes are marked **Planned.** A step marked **Works today.** runs from a copy of this source.
 
 ## The problem
 
@@ -16,14 +16,14 @@ What shows this today: unit tests and scripted scenarios that build the program 
 
 What is not shown, in short (the full list is in [What has been tested](hats/docs/guide.md#what-has-been-tested)):
 
-- VoiceOver and pressing through the accessibility interface, Homebrew at its public address (the tests used a local recipe and a local archive), Homebrew installed with its usual installation script by an administrator account (the test guest used Homebrew's installer package, for a standard account), a download from a real GitHub release, Intel Macs, a Chrome managed by an organisation's policy service, and the page's 15-minute and 12-hour limits waited out in full.
+- VoiceOver and pressing through the accessibility interface (the test checks that press through it do not pass, and version 0.2.0 claims no fix), the upgrade from version 0.1.0, Homebrew at its public address (the tests used a local recipe and a local archive), Homebrew installed with its usual installation script by an administrator account (the test guest used Homebrew's installer package, for a standard account), a download from a real GitHub release, Intel Macs, a Chrome managed by an organisation's policy service, and the page's 15-minute and 12-hour limits waited out in full.
 - Site settings in a durable hat. This README makes no claim about them either way.
 - The root-only steps beyond what the guide lists. No test runs the `sudo` lines in the documentation, the by-hand removal or the recovery from a lost configuration; they are written from the code. See [hats/docs/policy.md](hats/docs/policy.md).
 - The raw evidence files of the scripted runs, and of the proof program's run. The screenshots of the scripted journeys are in this repository (hats/docs/screenshots); the evidence files are not published.
 
 ## Quickstart
 
-Prerequisites: the latest macOS release, Chrome (stable channel) and Go 1.26.0 or newer. The Go version of the test runs is stated in the [guide](hats/docs/guide.md#install-go-with-homebrew). Count on about 415 MB of free disk space for Go and the build (measured on one Mac with Go 1.27.5), plus room for Chrome data, which hats doesn't limit. The Homebrew route needs no Go of your own: it builds with its own pinned Go (downloaded at build time and kept in Homebrew's cache) and installs about 15 MB (the built program measured 14.6 MB). No ready-made program is offered, and none is signed with a developer identity or notarized.
+Prerequisites: the latest macOS release, Chrome (stable channel) and Go 1.26.0 or newer, and, to get the source with `git`, Apple's Xcode Command Line Tools, which hold `git`. The Go version of the test runs is stated in the [guide](hats/docs/guide.md#install-go-with-homebrew). Count on about 415 MB of free disk space for Go and the build (measured on one Mac with Go 1.27.5), plus room for Chrome data, which hats doesn't limit. The Homebrew route needs no Go of your own: it builds with its own pinned Go (downloaded at build time and kept in Homebrew's cache) and installs about 15 MB (the built program measured 14.6 MB). No ready-made program is offered, and none is signed with a developer identity or notarized.
 
 Repository: [github.com/Critical-Zero-Trust/blackbird](https://github.com/Critical-Zero-Trust/blackbird).
 
@@ -32,7 +32,7 @@ A word in angle brackets, such as `<tag>`, stands for a value that you choose or
 There are four install routes. The [guide](hats/docs/guide.md#quickstart) has each one in full, with the checks in order.
 
 - **Homebrew, planned.** A recipe in the `Formula` folder of this repository that builds hats from source with a pinned Go. It takes three commands (tap, install and setup), because the short form with only the GitHub account name and the program's name did not work in the tests. Homebrew ran the recipe in tests from a local recipe and a local archive, not from this repository's address; the guide says what was and was not run.
-- **The installer in the GitHub release, planned.** Download the archive, compare its checksum with the one GitHub shows for the release, unpack it to a folder named `blAckbIrd_hats-<tag>`, and run `./install.sh`. The release archive is listed on the Releases page of the repository. The download and checksum steps have not been run against a real release.
+- **The installer in the GitHub release, planned.** Download the archive, compare its checksum with the one GitHub shows for the release, unpack it to a folder named `blAckbIrd_hats-<tag>`, and run `./install.sh`. Once the GitHub release is made, the archive is listed on the Releases page of the repository. The download and checksum steps have not been run against a real release.
 - **`./install.sh` from a copy of the source, works today.** It checks your Mac, builds with your Go, installs into `~/.local/bin`, offers to put that folder on your `PATH`, and runs `blackbird hats setup`.
 - **By hand, works today** in the source.
 
@@ -44,6 +44,15 @@ There are four install routes. The [guide](hats/docs/guide.md#quickstart) has ea
 brew tap Critical-Zero-Trust/blackbird https://github.com/Critical-Zero-Trust/blackbird
 brew install Critical-Zero-Trust/blackbird/blackbird
 blackbird hats setup
+```
+
+The two routes marked Works today start in a copy of the source. To get one, clone the repository and go into its folder; the [guide](hats/docs/guide.md#get-a-copy-of-the-source) says more, including the ZIP file for a Mac without `git`.
+
+**Planned.** No test or scripted run has used this block as written: the runs used a copy of the source that was already on the Mac.
+
+```text
+git clone https://github.com/Critical-Zero-Trust/blackbird.git
+cd blackbird
 ```
 
 **Works today.** From the source folder, with the installer, then your first two hats.
@@ -61,7 +70,7 @@ mkdir -p "$HOME/bin" && install -m 0755 blackbird "$HOME/bin/blackbird"
 "$HOME/bin/blackbird" hats launch everyday --url https://example.test/
 ```
 
-To type `blackbird` without its path, put `$HOME/bin` on your `PATH`; the [guide](hats/docs/guide.md#build-by-hand) shows how. To open the hats page, run `blackbird hats home`; to add or change a hat from Terminal, `blackbird hats add` and `blackbird hats edit`. Each step is explained in [hats/docs/quickstart.md](hats/docs/quickstart.md). To remove what `apply` made, run `blackbird hats uninstall`. A hat folder you have launched holds the browser's files and is kept; to delete one durable hat's data, close its browser and run `blackbird hats remove` with the hat's name. To back up and restore, see [the guide](hats/docs/guide.md#back-up-and-restore).
+To type `blackbird` without its path, put `$HOME/bin` on your `PATH`; the [guide](hats/docs/guide.md#build-by-hand) shows how. To open the hats page, run `blackbird hats home`; to add or change a hat from Terminal, `blackbird hats add` and `blackbird hats edit`. Each step is explained in [hats/docs/quickstart.md](hats/docs/quickstart.md). To remove what `apply` made, run `blackbird hats uninstall`. A hat folder you have launched holds the browser's files and is kept; to delete one hat's data, close its browser and run `blackbird hats remove` with the hat's name. To back up and restore, see [the guide](hats/docs/guide.md#back-up-and-restore).
 
 ## How the proof works
 
@@ -94,10 +103,10 @@ How the fourth property is checked, part by part, on real folders. The work fold
 - hats is not for evasion. It separates profile folders on one Mac. It does not hide your identity, your address or your browser from a site, and it makes no account look unrelated to another.
 - hats is not a security product. It keeps one identity's browser data out of another's folder, and it deletes only what it can show it made. It is not a sandbox, it does not stop malware or a program running as you, and a hat is an ordinary Chrome window.
 - The hats page is a local web server that can change your configuration and open your hats. It listens only on this Mac, only while the page is in use (an open page tab counts as use; the page stops 15 minutes after its last tab is closed, and after 12 hours at the latest), and contacts nothing. It does not defend against a program running as you or an extension in the hat that shows it; see `SECURITY.md`. Editing the configuration from a command or the page has limits on some volumes and with a program that keeps the file open; see [the guide](hats/docs/guide.md#create-and-change-your-hats).
-- A throwaway hat's data stays on disk until that hat is opened again.
+- A throwaway hat's data stays on disk until that hat is opened again, or until you delete it with `blackbird hats remove`.
 - It supports the latest macOS release and Chrome's stable channel only. No other browser, no other operating system. Nothing is signed with a developer identity or notarized.
 - There is no `migrate` command, no background clean-up agent, and no command that writes the proxy file. A version 1 configuration is refused with a message that says what to add.
-- `launch`, `plan`, `status`, `apply`, `uninstall`, `remove`, `setup`, `add`, `edit`, `home` and `start-page` with a value refuse to run as root. `init`, `prove`, `doctor` and `version` do not check; only `blackbird hats policy install` and `blackbird hats policy remove` need root.
+- `init`, `launch`, `plan`, `status`, `apply`, `uninstall`, `remove`, `setup`, `add`, `edit`, `home`, `update` and `start-page` with a value refuse to run as root. `prove`, `doctor` and `version` do not check; only `blackbird hats policy install` and `blackbird hats policy remove` need root.
 - A program running as your user can act between a check and the action that follows it, and a marker is a convention that anyone who can write into the folder can forge. The windows that remain, with measured figures, are in [hats/docs/reference/behaviour.md](hats/docs/reference/behaviour.md) and `SECURITY.md`.
 - Every hat starts Chrome with Sync turned off (the flag `--disable-sync`). Bookmarks, passwords, history and settings of a Google account do not arrive in a hat through Sync, and what you save in a hat does not leave it that way. That is not a setting today: there is no option to turn Sync back on in a hat.
 - The optional machine-wide Chrome policy, if you install it, changes every Chrome profile on the Mac, not only your hats (it signs every profile out and stops Sync, among other settings). Nothing writes it unless you run `blackbird hats policy install`, as root. See [hats/docs/policy.md](hats/docs/policy.md).

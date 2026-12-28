@@ -110,7 +110,7 @@ func TestListenRealSockets(t *testing.T) {
 	if err != nil || port == 0 {
 		t.Fatalf("%d %v", port, err)
 	}
-	if _, err := New(Options{Listeners: ls, Name: testName, Ticket: strings.Repeat("a", 43), Backend: newFakeBackend()}); err != nil {
+	if _, err := New(Options{Listeners: ls, Name: testName, Ticket: strings.Repeat("a", 43), Hat: "work", Backend: newFakeBackend()}); err != nil {
 		t.Error(err)
 	}
 }

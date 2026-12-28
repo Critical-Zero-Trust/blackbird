@@ -5,7 +5,7 @@ package browser
 // identity check) and through ReapThrowaway and Launch; Chrome's lock is tested live,
 // dead, unparsable, absent. Temp folders only; the process table is replaced.
 //
-// profileInUse (the text rule alone) still answers as pinned in hat_flush_round3_test.go,
+// profileInUse (the text rule alone) still answers as pinned in hat_flush_legacy_test.go,
 // except that a longer same-prefix name is no longer the folder. Launch and reap ask
 // profileHeld, so besides the prefix case they answer "held" for more spellings (quoted,
 // case variants, links, dot segments, non-ASCII escapes, a live lock); never "not held"

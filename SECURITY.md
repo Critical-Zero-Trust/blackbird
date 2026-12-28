@@ -37,7 +37,7 @@ the specific properties listed under "What is tested"; they do not show the abse
     data, and treats the install record as a list of candidates to verify
     (`hats/uninstall_test.go`: `TestUninstallProfileDataIsKept`,
     `TestUninstallRecordEntriesOutsideTheRootRemoveNothing`, `TestUninstallForeignAndLegacyMarkersSurvive`).
-  - `launch`, `plan`, `status`, `apply`, `uninstall`, `remove`, `setup`, `add`, `edit`, `home` and `start-page` with a value refuse to run as root (`init`, `prove`, `doctor` and `version` do not check), where they would read,
+  - `init`, `launch`, `plan`, `status`, `apply`, `uninstall`, `remove`, `setup`, `add`, `edit`, `home`, `update` and `start-page` with a value refuse to run as root (`prove`, `doctor` and `version` do not check), where they would read,
     create or remove files in your home as root (`TestRootRefusedForLaunchPlanStatus`,
     `TestApplyRefusesAsRootAndWritesNothing`, `TestUninstallRefusesAsRoot`, `TestRemoveRefusesRoot`).
   - `blackbird hats policy install` refuses a policy file that has no owner line or another owner's line
@@ -46,7 +46,7 @@ the specific properties listed under "What is tested"; they do not show the abse
     configuration it is given (`hats/policy_test.go`: `TestPolicy_RemoveUsesThisInstallationsOwner`).
     The builder never emits `ForceEphemeralProfiles` or `ClearBrowsingDataOnExitList`.
   - `prove` and `doctor` write nothing (`hats/doctor_test.go`, `hats/prove_test.go`).
-- **Known weaknesses of the program:** `add --default`, and `edit --default` together with `--label` or `--color`, make two separate writes of the configuration, so `config.yaml.previous` then holds the half-changed file, not the original, and if the second write fails the first stays. `launch_flags` with the same name are passed once and the later ones are dropped without a message. Opening a throwaway hat, also from the hats page, empties it.
+- **Known weaknesses of the program:** `add --default`, and `edit --default` together with `--label` or `--color`, make two separate writes of the configuration, so `config.yaml.previous` then holds the half-changed file, not the original, and if the second write fails the first stays. `launch_flags` with the same name are passed once and the later ones are dropped; `plan`, `prove` and `launch` print a warning that names each dropped flag and where it was. Opening a throwaway hat, also from the hats page, empties it.
 - **Not defended against:**
   - Recovery of deleted data. Deleting a hat's data is ordinary file deletion, not secure erasure: the files are
     unlinked, and their contents can remain on the disk, in a backup or in a snapshot until the space is reused.

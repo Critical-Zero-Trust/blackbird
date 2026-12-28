@@ -161,3 +161,14 @@ func TestQuitNothingRunningAndNoLockIsFine(t *testing.T) {
 		t.Errorf("err %v asked %v", err, w.asked)
 	}
 }
+
+// The normal quit must not call `terminate` as a function: JavaScript for Automation runs a method with no arguments when
+// the property is read, so `app.terminate()` throws "app.terminate is not a function" after the request was sent.
+func TestTerminateScriptReadsTerminateAsAProperty(t *testing.T) {
+	if strings.Contains(terminateScript, "terminate()") {
+		t.Errorf("the script calls terminate as a function:\n%s", terminateScript)
+	}
+	if !strings.Contains(terminateScript, "if (!app.terminate) {") {
+		t.Errorf("the script no longer asks the application to quit and checks the answer:\n%s", terminateScript)
+	}
+}

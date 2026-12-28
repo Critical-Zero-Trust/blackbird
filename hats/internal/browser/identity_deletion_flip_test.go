@@ -115,9 +115,11 @@ func runFlip(t *testing.T, c flipCase, aba bool) {
 	}
 }
 
-func TestCritR2_ParentLinkFlip(t *testing.T)         { runFlip(t, linkCase(t, false), false) }
-func TestCritR2_ParentLinkFlipABA(t *testing.T)      { runFlip(t, linkCase(t, false), true) }
-func TestCritR2_GrandparentLinkFlip(t *testing.T)    { runFlip(t, linkCase(t, true), false) }
-func TestCritR2_GrandparentLinkFlipABA(t *testing.T) { runFlip(t, linkCase(t, true), true) }
-func TestCritR2_ParentRealDirSwap(t *testing.T)      { runFlip(t, dirCase(t), false) }
-func TestCritR2_ParentRealDirSwapABA(t *testing.T)   { runFlip(t, dirCase(t), true) }
+func TestIdentityDeletionFlip_ParentLinkFlip(t *testing.T)      { runFlip(t, linkCase(t, false), false) }
+func TestIdentityDeletionFlip_ParentLinkFlipABA(t *testing.T)   { runFlip(t, linkCase(t, false), true) }
+func TestIdentityDeletionFlip_GrandparentLinkFlip(t *testing.T) { runFlip(t, linkCase(t, true), false) }
+func TestIdentityDeletionFlip_GrandparentLinkFlipABA(t *testing.T) {
+	runFlip(t, linkCase(t, true), true)
+}
+func TestIdentityDeletionFlip_ParentRealDirSwap(t *testing.T)    { runFlip(t, dirCase(t), false) }
+func TestIdentityDeletionFlip_ParentRealDirSwapABA(t *testing.T) { runFlip(t, dirCase(t), true) }

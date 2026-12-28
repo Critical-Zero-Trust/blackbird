@@ -348,10 +348,26 @@
     $('start-hats').checked = sp === 'hats';
   }
 
+  // The hat this page was started for. The name is the one the server was started
+  // with; no request from the page can change it. Shown as text, before the buttons.
+  function renderPageHat() {
+    const box = $('page-hat');
+    const ph = S.state && S.state.page_hat;
+    if (!ph || typeof ph.name !== 'string' || ph.name === '') { box.replaceChildren(); box.hidden = true; return; }
+    const label = typeof ph.label === 'string' && ph.label !== '' ? ph.label : ph.name;
+    let text = 'Started for: ' + label + (label !== ph.name ? ' (' + ph.name + ')' : '');
+    if (ph.listed === false) text += ', a hat the configuration no longer lists';
+    const disc = el('span', { class: 'disc', attrs: { 'aria-hidden': 'true' } });
+    paint(disc, ph.color);
+    box.replaceChildren(disc, el('span', { text: text }));
+    box.hidden = false;
+  }
+
   function render() {
     const active = document.activeElement && document.activeElement.id;
     renderTabs();
     renderBrand();
+    renderPageHat();
     renderLanding();
     renderRows();
     renderDefaults();

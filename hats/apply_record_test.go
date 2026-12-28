@@ -33,7 +33,7 @@ func has(l []string, s string) bool {
 }
 
 // A record listing paths apply never created is refused and nothing is written.
-func TestRound1_PoisonedRecordRefusedNothingWritten(t *testing.T) {
+func TestPoisonedRecordRefusedNothingWritten(t *testing.T) {
 	e := applyEnv(t)
 	foreign := filepath.Join(e.home, "Documents")
 	os.MkdirAll(foreign, 0o700)
@@ -56,7 +56,7 @@ func TestRound1_PoisonedRecordRefusedNothingWritten(t *testing.T) {
 }
 
 // A record with a size over the limit is refused, nothing written.
-func TestRound1_OversizedRecordRefused(t *testing.T) {
+func TestOversizedRecordRefused(t *testing.T) {
 	e := applyEnv(t)
 	body := `{"version":1,"installation_id":"` + testInstallationID + `","profiles_root":"` + e.root + `","folders":[],"markers":[]}`
 	os.WriteFile(e.recPath(), []byte(body+strings.Repeat(" ", hatsconfig.MaxInstallRecordBytes)), 0o600)
@@ -72,7 +72,7 @@ func TestRound1_OversizedRecordRefused(t *testing.T) {
 
 // The first record cannot be written: nothing at all is created; once the cause is
 // fixed the next run records everything it creates.
-func TestRound1_RecordNotWritableCreatesNothingThenNextRunRecordsAll(t *testing.T) {
+func TestRecordNotWritableCreatesNothingThenNextRunRecordsAll(t *testing.T) {
 	e := applyEnv(t)
 	cfgDir := filepath.Dir(e.cfgPath)
 	before := treeState(t, e.base())
@@ -113,7 +113,7 @@ func anyIs(l []string, s string) bool { return has(l, s) }
 // The creation succeeds but the record cannot be updated afterwards: the run stops,
 // exits non-zero and names what was made and is not recorded. The next run does not
 // adopt it: only what that run makes is recorded.
-func TestRound2_RecordWriteFailureStopsNamesAndIsNeverAdopted(t *testing.T) {
+func TestRecordWriteFailureStopsNamesAndIsNeverAdopted(t *testing.T) {
 	e := applyEnv(t)
 	cfgDir := filepath.Dir(e.cfgPath)
 	rootMarker := filepath.Join(e.root, browser.RootMarkerName)
@@ -142,7 +142,7 @@ func TestRound2_RecordWriteFailureStopsNamesAndIsNeverAdopted(t *testing.T) {
 }
 
 // A run that fails partway still has what it made in the record.
-func TestRound1_PartialFailureIsRecorded(t *testing.T) {
+func TestPartialFailureIsRecorded(t *testing.T) {
 	e := applyEnv(t)
 	tmpDir := filepath.Join(e.root, "hat-tmp")
 	e.a.beforeRecord = func(f, m []string) {
@@ -178,7 +178,7 @@ func TestRound1_PartialFailureIsRecorded(t *testing.T) {
 
 // A run killed after it made a path and before it recorded it. Whatever an
 // ordinary launch makes and fills afterwards is never recorded by a later apply.
-func TestRound2_KilledRunLeavesNothingForALaterRunToAdopt(t *testing.T) {
+func TestKilledRunLeavesNothingForALaterRunToAdopt(t *testing.T) {
 	cases := map[string]struct {
 		killAt   func(e *env) string // a path in the folders/markers of the Record call that dies
 		notAfter func(e *env) []string
@@ -227,7 +227,7 @@ func TestRound2_KilledRunLeavesNothingForALaterRunToAdopt(t *testing.T) {
 }
 
 // A record carrying a pending field is refused whatever it holds, nothing written.
-func TestRound2_RecordWithPendingFieldIsRefused(t *testing.T) {
+func TestRecordWithPendingFieldIsRefused(t *testing.T) {
 	e := applyEnv(t)
 	os.MkdirAll(filepath.Join(e.root, "hat-keep"), 0o700)
 	for _, v := range []string{`["` + filepath.Join(e.root, "hat-keep") + `"]`, `null`, `[]`} {
@@ -243,7 +243,7 @@ func TestRound2_RecordWithPendingFieldIsRefused(t *testing.T) {
 
 // A second run writes the record between this run's read and write: its entries
 // are kept (union), none lost.
-func TestRound2_EntriesOfAConcurrentRunAreKept(t *testing.T) {
+func TestEntriesOfAConcurrentRunAreKept(t *testing.T) {
 	e := applyEnv(t)
 	other := []string{filepath.Join(e.root, "hat-other")}
 	otherMk := []string{filepath.Join(e.root, "hat-other", browser.ProfileMarkerName)}
@@ -266,7 +266,7 @@ func TestRound2_EntriesOfAConcurrentRunAreKept(t *testing.T) {
 }
 
 // The behaviour page says what the record cannot do and which windows remain.
-func TestRound2_ReadmeStatesTheAcceptedLossAndWindows(t *testing.T) {
+func TestReadmeStatesTheAcceptedLossAndWindows(t *testing.T) {
 	b, err := readDoc("docs/reference/behaviour.md")
 	if err != nil {
 		t.Fatal(err)
@@ -279,7 +279,7 @@ func TestRound2_ReadmeStatesTheAcceptedLossAndWindows(t *testing.T) {
 }
 
 // A missing parent of the profiles root is refused by name, nothing written, and the behaviour page says so.
-func TestRound1_MissingParentRefusedAndNamed(t *testing.T) {
+func TestMissingParentRefusedAndNamed(t *testing.T) {
 	e := applyEnv(t)
 	os.Remove(filepath.Dir(e.root))
 	before := treeState(t, e.base())
@@ -300,7 +300,7 @@ func TestRound1_MissingParentRefusedAndNamed(t *testing.T) {
 
 // The root check is the first thing: even a missing configuration and a corrupt record
 // do not hide it.
-func TestRound1_RootCheckComesBeforeAnyRead(t *testing.T) {
+func TestRootCheckComesBeforeAnyRead(t *testing.T) {
 	e := applyEnv(t)
 	os.WriteFile(e.recPath(), []byte("{"), 0o600)
 	e.a.euid = func() int { return 0 }
@@ -315,7 +315,7 @@ func TestRound1_RootCheckComesBeforeAnyRead(t *testing.T) {
 }
 
 // The install record exists after apply even when nothing had to be created.
-func TestRound1_RecordWrittenWhenTreeAlreadyComplete(t *testing.T) {
+func TestRecordWrittenWhenTreeAlreadyComplete(t *testing.T) {
 	e := applyEnv(t)
 	hats := []browser.ManagedHat{{Name: "keep", Class: "durable"}, {Name: "tmp", Class: "throwaway"}}
 	if _, err := browser.EnsureManaged(e.root, hats, browser.Owner{ID: testInstallationID}); err != nil {
@@ -332,7 +332,7 @@ func TestRound1_RecordWrittenWhenTreeAlreadyComplete(t *testing.T) {
 }
 
 // apply never adopts a version 1 marker, whatever the owner flag of other commands.
-func TestRound1_ApplyNeverAdoptsVersion1Marker(t *testing.T) {
+func TestApplyNeverAdoptsVersion1Marker(t *testing.T) {
 	e := applyEnv(t)
 	os.MkdirAll(e.root, 0o700)
 	v1 := `{"tool":"hats-managed","version":1,"kind":"root"}` + "\n"

@@ -39,6 +39,9 @@ type pageStartup struct {
 	Ticket    string `json:"ticket"`
 	Opener    string `json:"opener"`
 	Listeners int    `json:"listeners"`
+	// Hat is the hat the browser is started in for this page. The page shows it, and
+	// its ticket is bound to it.
+	Hat string `json:"hat"`
 }
 
 const maxStartupBytes = 4096
@@ -176,7 +179,7 @@ func (a *app) startPage(cfgPath string, cfg browser.Config, hat string) (int, er
 	if err != nil {
 		return 0, fmt.Errorf("the hats page could not be started: %w", err)
 	}
-	pid, err := a.startPageProcess(cfgPath, lns, pageStartup{Name: name, Ticket: ticket, Opener: opener, Listeners: len(lns)})
+	pid, err := a.startPageProcess(cfgPath, lns, pageStartup{Name: name, Ticket: ticket, Opener: opener, Listeners: len(lns), Hat: hat})
 	if err != nil {
 		hatshome.RemoveOpener(opener)
 		return 0, err
@@ -362,6 +365,7 @@ func (a *app) cmdServePage(args []string, stdout, stderr io.Writer) int {
 		Listeners:  lns,
 		Name:       su.Name,
 		Ticket:     su.Ticket,
+		Hat:        su.Hat,
 		Backend:    newPageBackend(a, path),
 		OpenerPath: su.Opener,
 	})

@@ -23,7 +23,8 @@ default_hat: everyday
 
 # hats: each hat is a separate browser profile with its own colour.
 #   name          lowercase letters, digits, '-' or '_' (used as a directory name)
-#   class         durable   = hats never empties the profile folder
+#   class         durable   = the profile is kept between launches; only
+#                             "blackbird hats remove" deletes it
 #                 throwaway = the profile is deleted and recreated at each launch
 #   display_name  optional label shown in the browser's profile chip
 #   theme_color   optional "R,G,B" or "#RRGGBB" browser frame colour

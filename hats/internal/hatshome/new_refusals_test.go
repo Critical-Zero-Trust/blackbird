@@ -23,7 +23,7 @@ func TestNewRefusalsAndTheirSentences(t *testing.T) {
 	tk, _ := NewTicket()
 	ok4 := func() net.Listener { return newStubListener(4000) }
 	odd := func(a net.Addr) net.Listener { return oddListener{newStubListener(4000), a} }
-	good := Options{Listeners: []net.Listener{ok4()}, Name: testName, Ticket: tk, Backend: newFakeBackend()}
+	good := Options{Listeners: []net.Listener{ok4()}, Name: testName, Ticket: tk, Hat: "work", Backend: newFakeBackend()}
 	cases := []struct {
 		name string
 		mod  func(o *Options)
@@ -36,6 +36,7 @@ func TestNewRefusalsAndTheirSentences(t *testing.T) {
 		{"no backend", func(o *Options) { o.Backend = nil }, "hatshome: no backend"},
 		{"short ticket", func(o *Options) { o.Ticket = "short" }, "hatshome: ticket must be 32 to 128 characters of letters, digits, '-' and '_'"},
 		{"bad name", func(o *Options) { o.Name = "not-from-newname" }, "hatshome: name must come from NewName"},
+		{"no hat", func(o *Options) { o.Hat = "" }, "hatshome: the hat the page is started for must be named"},
 		{"not a TCP listener", func(o *Options) { o.Listeners = []net.Listener{odd(otherAddr{})} }, "hatshome: listener is not a TCP listener"},
 		{"port zero", func(o *Options) { o.Listeners = []net.Listener{newStubListener(0)} }, "hatshome: listener must be bound to a loopback address on a port, not 127.0.0.1:0"},
 		{"zone", func(o *Options) {

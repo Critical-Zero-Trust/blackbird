@@ -65,6 +65,21 @@ type State struct {
 	// MaxLabel is the longest label (in characters) the program accepts; the page
 	// gives its inputs this limit. It is set by the server, never by a Backend.
 	MaxLabel int `json:"max_label"`
+	// PageHat is the hat this page was started for. It is set by the server from
+	// the hat `blackbird hats home` named when it started the page, never by a
+	// Backend and never from a request.
+	PageHat *PageHat `json:"page_hat,omitempty"`
+}
+
+// PageHat is the hat a page was started for, as the page shows it: the name the
+// server was started with, and the label and colour the configuration gives that
+// hat now. Listed is false when the configuration no longer lists the hat; the
+// label and colour are then empty.
+type PageHat struct {
+	Name   string `json:"name"`
+	Label  string `json:"label"`
+	Color  string `json:"color"`
+	Listed bool   `json:"listed"`
 }
 
 // Capability is one thing the page can show. The page builds its tabs from the
@@ -95,6 +110,22 @@ func decorate(st State) State {
 	st.Notices = ns
 	st.Version = StateVersion
 	st.MaxLabel = maxLabel
+	st.PageHat = nil
+	return st
+}
+
+// decorate returns st as decorate does, with the hat this page was started for.
+// The name is the server's own; only the label and colour come from the state.
+func (s *Server) decorate(st State) State {
+	st = decorate(st)
+	ph := &PageHat{Name: s.hat}
+	for _, h := range st.Hats {
+		if h.Name == s.hat {
+			ph.Label, ph.Color, ph.Listed = h.Label, h.Color, true
+			break
+		}
+	}
+	st.PageHat = ph
 	return st
 }
 

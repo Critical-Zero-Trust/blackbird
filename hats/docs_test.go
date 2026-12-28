@@ -124,9 +124,7 @@ var flagRe = regexp.MustCompile(`--[a-z][a-z-]*`)
 // usage text. Building one of these commands therefore fails that test until the pages and this
 // list are changed. The text is one line, without a pipe, and is printed in the last section of
 // reference/commands.md.
-var docsPlannedCommands = map[string]string{
-	"update": "Check for the latest release and update a GitHub install: run the installer's checks, build, replace the program and run prove.",
-}
+var docsPlannedCommands = map[string]string{}
 
 func renderCommandsDoc(t *testing.T) string {
 	t.Helper()
@@ -146,7 +144,11 @@ func renderCommandsDoc(t *testing.T) string {
 		if strings.Contains(c.synopsis, "|") || strings.Contains(c.description, "|") {
 			t.Fatalf("a table cell would contain a pipe: %q", c.synopsis)
 		}
-		fmt.Fprintf(&b, "| `blackbird hats %s` | %s |\n", c.synopsis, c.description)
+		desc := c.description
+		if c.synopsis == "update" {
+			desc += ". The upgrade from version 0.1.0 is not tested in this release"
+		}
+		fmt.Fprintf(&b, "| `blackbird hats %s` | %s |\n", c.synopsis, desc)
 		words := strings.Fields(c.synopsis)
 		name := words[0]
 		if name == "policy" && len(words) > 1 {
@@ -187,6 +189,10 @@ func renderCommandsDoc(t *testing.T) string {
 	}
 
 	b.WriteString("\n## Planned commands (not built)\n\n")
+	if len(docsPlannedCommands) == 0 {
+		b.WriteString("None. Every command the guide writes as `blackbird hats <name>` is in the usage text above.\n")
+		return b.String()
+	}
 	b.WriteString("**Planned.** These commands are written in the guide as they would be typed, `blackbird hats <name>`. None of them exists in this version, and none of them has been tested.\n\n")
 	b.WriteString("| Command | What it would do |\n|---|---|\n")
 	var names []string
@@ -1690,28 +1696,63 @@ func TestDocsGuideHTMLCodeBlocksControl(t *testing.T) {
 	}
 }
 
-// TestChangelogIsAFirstRelease: the changelog has one entry, 0.1.0, which lists what the release contains; there is
-// no entry against a version that never existed, and no Breaking, Changed, Fixed or Unreleased heading.
+// TestChangelogIsAFirstRelease: the changelog's first release entry, 0.1.0, lists what that release contains;
+// there is no entry against a version that never existed, and no Breaking, Changed, Fixed or Unreleased heading in it.
+// Above it is the 0.2.0 entry, and above that there may be one Unreleased entry.
 func TestChangelogIsAFirstRelease(t *testing.T) {
 	b, err := readDoc(rootFile("CHANGELOG.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := string(b)
-	if n := len(regexp.MustCompile(`(?m)^## `).FindAllString(text, -1)); n != 1 {
-		t.Errorf("CHANGELOG.md has %d entries; the first release has exactly one", n)
+	for _, p := range changelogProblems(string(b)) {
+		t.Error(p)
 	}
-	if !regexp.MustCompile(`(?m)^## \[0\.1\.0\] - `).MatchString(text) {
-		t.Error("CHANGELOG.md has no 0.1.0 entry")
+	// Controls: each rule can fail.
+	good := "# Changelog\n\n## [0.2.0] - d\n\n### Changed\n- x\n\n## [0.1.0] - d\n\n### Added\n- y\n"
+	if p := changelogProblems(good); len(p) != 0 {
+		t.Errorf("control: a good changelog has problems: %v", p)
 	}
-	for _, h := range []string{"Unreleased", "### Breaking", "### Changed", "### Fixed", "(breaking)"} {
-		if strings.Contains(text, h) {
-			t.Errorf("CHANGELOG.md holds %q, which describes a change against a version that nobody had", h)
+	withNext := strings.Replace(good, "## [0.2.0]", "## [Unreleased]\n\n## [0.2.0]", 1)
+	if p := changelogProblems(withNext); len(p) != 0 {
+		t.Errorf("control: a good changelog with an Unreleased entry has problems: %v", p)
+	}
+	for name, bad := range map[string]string{
+		"a version nobody had":   good + "\n## [0.0.9] - d\n",
+		"two unreleased":         strings.Replace(withNext, "## [0.2.0]", "## [Unreleased]\n\n## [0.2.0]", 1),
+		"unreleased below 0.2.0": strings.Replace(good, "## [0.1.0]", "## [Unreleased]\n\n## [0.1.0]", 1),
+		"changed in 0.1.0":       good + "\n### Changed\n- z\n",
+		"no 0.1.0":               "# Changelog\n\n## [0.2.0] - d\n\n### Added\n- x\n",
+		"no 0.2.0":               "# Changelog\n\n## [0.1.0] - d\n\n### Added\n- y\n",
+	} {
+		if len(changelogProblems(bad)) == 0 {
+			t.Errorf("control %q: no problem found", name)
 		}
 	}
-	if !strings.Contains(text, "### Added") {
-		t.Error("CHANGELOG.md has no Added list")
+}
+
+func changelogProblems(text string) []string {
+	var out []string
+	heads := regexp.MustCompile(`(?m)^## .*$`).FindAllString(text, -1)
+	if len(heads) > 0 && heads[0] == "## [Unreleased]" {
+		heads = heads[1:]
 	}
+	if len(heads) != 2 || !strings.HasPrefix(heads[0], "## [0.2.0] - ") || !strings.HasPrefix(heads[1], "## [0.1.0] - ") {
+		out = append(out, "CHANGELOG.md must hold the 0.2.0 entry above the 0.1.0 entry, with at most one Unreleased entry above both")
+	}
+	loc := regexp.MustCompile(`(?m)^## \[0\.1\.0\] - `).FindStringIndex(text)
+	if loc == nil {
+		return append(out, "CHANGELOG.md has no 0.1.0 entry")
+	}
+	first := text[loc[0]:]
+	for _, h := range []string{"Unreleased", "### Breaking", "### Changed", "### Fixed", "(breaking)"} {
+		if strings.Contains(first, h) {
+			out = append(out, fmt.Sprintf("the 0.1.0 entry of CHANGELOG.md holds %q, which describes a change against a version that nobody had", h))
+		}
+	}
+	if !strings.Contains(first, "### Added") {
+		out = append(out, "the 0.1.0 entry of CHANGELOG.md has no Added list")
+	}
+	return out
 }
 
 // ---------------------------------------------------------------- backup and restore blocks

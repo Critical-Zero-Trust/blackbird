@@ -7,7 +7,7 @@ import (
 )
 
 // A network failure on one click or save keeps the page and the key.
-func TestR5_FailedRequestKeepsTheKeyAndLetsThePingDecide(t *testing.T) {
+func TestFailedRequestKeepsTheKeyAndLetsThePingDecide(t *testing.T) {
 	js := appJS(t)
 	i := strings.Index(js, "async function checkAlive()")
 	if i < 0 {
@@ -34,7 +34,7 @@ func TestR5_FailedRequestKeepsTheKeyAndLetsThePingDecide(t *testing.T) {
 }
 
 // Chrome features that can send typed or page text out.
-func TestR5_NoSpellcheckTranslateOrAutofillOnTheLabelFields(t *testing.T) {
+func TestNoSpellcheckTranslateOrAutofillOnTheLabelFields(t *testing.T) {
 	files := webFiles(t)
 	html := files["web/index.html"]
 	if !regexp.MustCompile(`<html [^>]*translate="no"`).MatchString(html) || !strings.Contains(html, `<meta name="google" content="notranslate">`) {
@@ -55,7 +55,7 @@ func TestR5_NoSpellcheckTranslateOrAutofillOnTheLabelFields(t *testing.T) {
 }
 
 // The page cannot build an element that loads or links anything, and class text is never a CSS class.
-func TestR5_PageBuildsNoLoadingElementAndNoClassFromData(t *testing.T) {
+func TestPageBuildsNoLoadingElementAndNoClassFromData(t *testing.T) {
 	js := appJS(t)
 	for _, bad := range []string{"'img'", `"img"`, "'iframe'", "'script'", "'link'", "'object'", "'embed'", "'video'", "'audio'", "'source'", "'a',", "src:", ".src =", "href:", ".href =", "setAttribute('src'", "setAttribute('href'", "srcset"} {
 		if strings.Contains(js, bad) {
@@ -73,7 +73,7 @@ func TestR5_PageBuildsNoLoadingElementAndNoClassFromData(t *testing.T) {
 }
 
 // A repeated capability id makes no second tab.
-func TestR5_RepeatedCapabilityIdGetsOneTab(t *testing.T) {
+func TestRepeatedCapabilityIdGetsOneTab(t *testing.T) {
 	js := appJS(t)
 	i := strings.Index(js, "function knownCapabilities()")
 	body := js[i : i+strings.Index(js[i:], "// The tabs come")]
@@ -83,7 +83,7 @@ func TestR5_RepeatedCapabilityIdGetsOneTab(t *testing.T) {
 }
 
 // A missing node is a failure where the release checks say so.
-func TestR5_MissingNodeFailsInTheGateAndSkipsElsewhere(t *testing.T) {
+func TestMissingNodeFailsInTheGateAndSkipsElsewhere(t *testing.T) {
 	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
 	cases := []struct {
 		name, node string
@@ -104,7 +104,7 @@ func TestR5_MissingNodeFailsInTheGateAndSkipsElsewhere(t *testing.T) {
 }
 
 // The edit button stays on the first line of its row (375 px).
-func TestR5_EditButtonStaysAtTheRightEndOfTheFirstLine(t *testing.T) {
+func TestEditButtonStaysAtTheRightEndOfTheFirstLine(t *testing.T) {
 	css := webFiles(t)["web/style.css"]
 	js := appJS(t)
 	if !strings.Contains(js, "el('div', { class: 'row-head' }, [sw, main, editBtn])") || !strings.Contains(js, "el('div', { class: 'row-main' }") {

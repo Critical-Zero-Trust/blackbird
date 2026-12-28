@@ -21,7 +21,7 @@ import (
 // two adds) queue behind a held folder lock; each gets an answer well inside the 30 s
 // write timeout, and what the configuration holds afterwards is exactly what was
 // answered as saved (here: nothing, the lock is held until after every answer).
-func TestR3_QueuedChangesAllAnswerAndNoneIsWrittenAfterBusy(t *testing.T) {
+func TestQueuedChangesAllAnswerAndNoneIsWrittenAfterBusy(t *testing.T) {
 	pe, c := appliedPage(t)
 	rev := c.rev()
 	un := lockFolder(t, filepath.Dir(pe.cfgPath))
@@ -90,7 +90,7 @@ func TestR3_QueuedChangesAllAnswerAndNoneIsWrittenAfterBusy(t *testing.T) {
 }
 
 // A change whose turn does not come before its deadline answers busy and writes nothing.
-func TestR3_TakeTurnGivesUpAtTheDeadline(t *testing.T) {
+func TestTakeTurnGivesUpAtTheDeadline(t *testing.T) {
 	b := newPageBackend(newEnv(t).a, "/nonexistent/config.yaml")
 	rel, ok := b.takeTurn(time.Now().Add(time.Minute))
 	if !ok {
@@ -137,14 +137,14 @@ func r3LaunchDuringApply(t *testing.T, extra string, args ...string) (lrc int, p
 	return lrc, prc, o.String() + er.String() + pout
 }
 
-func TestR3_LaunchWithStartPageHatsWaitsForARunningApply(t *testing.T) {
+func TestLaunchWithStartPageHatsWaitsForARunningApply(t *testing.T) {
 	lrc, prc, out := r3LaunchDuringApply(t, "start_page: hats\n", "launch", "keep")
 	if lrc != 0 || prc != 0 {
 		t.Errorf("launch rc=%d prove rc=%d\n%s", lrc, prc, out)
 	}
 }
 
-func TestR3_HomeWaitsForARunningApply(t *testing.T) {
+func TestHomeWaitsForARunningApply(t *testing.T) {
 	lrc, prc, out := r3LaunchDuringApply(t, "", "home")
 	if lrc != 0 || prc != 0 {
 		t.Errorf("home rc=%d prove rc=%d\n%s", lrc, prc, out)
@@ -152,7 +152,7 @@ func TestR3_HomeWaitsForARunningApply(t *testing.T) {
 }
 
 // The page's own launch waits for the lock when the hat's folder is missing.
-func TestR3_PageLaunchOfAMissingFolderWaitsForTheRecordLock(t *testing.T) {
+func TestPageLaunchOfAMissingFolderWaitsForTheRecordLock(t *testing.T) {
 	e := proveEnv(t)
 	e.rewrite(e.cfgPath, func(s string) string {
 		return strings.Replace(s, "  - name: tmp\n", "  - name: fresh\n    class: durable\n  - name: tmp\n", 1)
@@ -186,7 +186,7 @@ func TestR3_PageLaunchOfAMissingFolderWaitsForTheRecordLock(t *testing.T) {
 // record is changed to the new id as well, so that the record header check does not
 // refuse first; the folders and markers carry the old id. Exit 1, the exact message,
 // nothing removed, and the message does not blame the profiles root.
-func TestR3_UninstallRefusesUnderTheLockWhenOnlyTheInstallationIDChanged(t *testing.T) {
+func TestUninstallRefusesUnderTheLockWhenOnlyTheInstallationIDChanged(t *testing.T) {
 	const newID = "fedcba9876543210fedcba9876543210"
 	e := removeEnv(t)
 	recPath := hatsconfig.InstallRecordPath(e.cfgPath)

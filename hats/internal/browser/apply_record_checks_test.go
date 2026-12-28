@@ -69,7 +69,7 @@ func refusedAndNotRecorded(t *testing.T, j *recJournal, err error) {
 // Root: the new root is swapped for another program's folder before the handle
 // is opened (seam at the handle) or right after the Mkdir (seam after the Mkdir):
 // whatever check refuses it, nothing is recorded.
-func TestRound3_RootSwappedForForeignFolderIsNeverRecorded(t *testing.T) {
+func TestRootSwappedForForeignFolderIsNeverRecorded(t *testing.T) {
 	fills := map[string]func(string){
 		"data":           foreignData,
 		"foreign marker": func(d string) { foreignMarker(d, "root", "", "") },
@@ -100,7 +100,7 @@ func TestRound3_RootSwappedForForeignFolderIsNeverRecorded(t *testing.T) {
 }
 
 // Hat: the new hat folder is swapped between this run's Mkdir and the open.
-func TestRound3_HatSwappedForForeignFolderIsNeverRecorded(t *testing.T) {
+func TestHatSwappedForForeignFolderIsNeverRecorded(t *testing.T) {
 	fills := map[string]func(string){
 		"data":           foreignData,
 		"foreign marker": func(d string) { foreignMarker(d, "profile", "keep", "durable") },
@@ -129,7 +129,7 @@ func TestRound3_HatSwappedForForeignFolderIsNeverRecorded(t *testing.T) {
 
 // The root passed its checks but a later hat is refused: the root stays recorded, the
 // refused hat is not.
-func TestRound3_ARefusedHatDoesNotUnrecordTheRoot(t *testing.T) {
+func TestARefusedHatDoesNotUnrecordTheRoot(t *testing.T) {
 	root := filepath.Join(tempHome(t), "profiles")
 	dir := filepath.Join(root, "hat-keep")
 	afterMkdir(t, dir, func() { swapFor(dir, foreignData) })
@@ -142,7 +142,7 @@ func TestRound3_ARefusedHatDoesNotUnrecordTheRoot(t *testing.T) {
 
 // Check "hat folder is the folder at the path, before the marker is written": the marker
 // is not written into the folder that moved (it is read in the moved folder).
-func TestRound3_HatPreWriteIdentityCheckAlone(t *testing.T) {
+func TestHatPreWriteIdentityCheckAlone(t *testing.T) {
 	root := filepath.Join(tempHome(t), "profiles")
 	dir := filepath.Join(root, "hat-keep")
 	beforeCreate(t, filepath.Join(dir, ProfileMarkerName), func() { swapFor(dir, nil) })
@@ -160,7 +160,7 @@ func TestRound3_HatPreWriteIdentityCheckAlone(t *testing.T) {
 }
 
 // Check "hat folder is the folder at the path, after the marker is written".
-func TestRound3_HatPostWriteIdentityCheckAlone(t *testing.T) {
+func TestHatPostWriteIdentityCheckAlone(t *testing.T) {
 	root := filepath.Join(tempHome(t), "profiles")
 	dir := filepath.Join(root, "hat-keep")
 	afterMarker(t, filepath.Join(dir, ProfileMarkerName), func() { swapFor(dir, nil) })
@@ -181,7 +181,7 @@ func TestRound3_HatPostWriteIdentityCheckAlone(t *testing.T) {
 }
 
 // Check "root is the folder at the path, before the marker is written".
-func TestRound3_RootPreWriteIdentityCheckAlone(t *testing.T) {
+func TestRootPreWriteIdentityCheckAlone(t *testing.T) {
 	root := filepath.Join(tempHome(t), "profiles")
 	beforeCreate(t, filepath.Join(root, RootMarkerName), func() { swapFor(root, nil) })
 	j := &recJournal{}
@@ -198,7 +198,7 @@ func TestRound3_RootPreWriteIdentityCheckAlone(t *testing.T) {
 }
 
 // Check "root is the folder at the path, after the marker is written".
-func TestRound3_RootPostWriteIdentityCheckAlone(t *testing.T) {
+func TestRootPostWriteIdentityCheckAlone(t *testing.T) {
 	root := filepath.Join(tempHome(t), "profiles")
 	afterMarker(t, filepath.Join(root, RootMarkerName), func() { swapFor(root, nil) })
 	j := &recJournal{}
@@ -215,7 +215,7 @@ func TestRound3_RootPostWriteIdentityCheckAlone(t *testing.T) {
 }
 
 // The success path still records, once per folder, after its checks.
-func TestRound3_SuccessRecordsRootAndHat(t *testing.T) {
+func TestSuccessRecordsRootAndHat(t *testing.T) {
 	root := filepath.Join(tempHome(t), "profiles")
 	j := &recJournal{}
 	if _, err := EnsureManagedJournaled(root, applyHats[:1], testOwner, j); err != nil || len(j.calls) != 2 {

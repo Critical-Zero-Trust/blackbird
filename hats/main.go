@@ -25,7 +25,7 @@ import (
 	"github.com/Critical-Zero-Trust/blackbird/hats/internal/hatsconfig"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 const usageText = `usage: blackbird hats <command> [options]
 
@@ -76,13 +76,14 @@ commands:
                                                nothing else; profile data and the machine-wide policy are never
                                                touched (never as root; run again changes nothing)
   remove   <HAT> [--config PATH] [--yes] [--dry-run]
-                                               delete the profile data of one durable hat (its folder and
-                                               marker), after checking it again: this installation's marker, no
-                                               running browser; asks you to type the hat name unless --yes (and
-                                               refuses without a terminal and without --yes); never as root. The
-                                               hat's entry in the configuration is NOT edited: the next launch
-                                               of that hat starts empty. Throwaway hats are refused (their data
-                                               is emptied when the hat is opened, unless a browser is already using it)
+                                               delete the profile data of one hat (its folder and marker), after
+                                               checking it again: this installation's marker, no running
+                                               browser; asks you to type the hat name unless --yes (and refuses
+                                               without a terminal and without --yes); never as root. The hat's
+                                               entry in the configuration is NOT edited: the next launch of that
+                                               hat starts empty. For a throwaway hat it deletes the data its
+                                               last session left, which otherwise stays until the hat is opened
+                                               again (a folder holding only its marker has nothing to remove)
   prove    [--config PATH]                     check, read-only, that the installed state matches the
                                                configuration: one line per check (pass, FAIL or not checked);
                                                exit 1 if any check fails or could not be made (the policy check, which has no meaning off macOS, is not counted there). It resolves links
@@ -104,6 +105,16 @@ commands:
                                                or another owner's marker)
   policy remove  [--config PATH]               remove that file, only if this installation's marker is in it
                                                (root only)
+  update                                       update the program from the latest GitHub release,
+                                               when ./install.sh installed it: runs the update script
+                                               that install.sh put next to the program (blackbird-update.sh),
+                                               which contacts GitHub; this program does not. The release must
+                                               be marked immutable by GitHub and its archive must match
+                                               GitHub's SHA-256 digest; the update runs the release's
+                                               install.sh, keeps the old program as blackbird.previous, runs
+                                               prove, and puts the old program back if prove fails. A Homebrew
+                                               install is told to use brew upgrade; a program built by hand
+                                               is told how to update by hand (never as root)
   version                                      print the version
 
 exit codes: 0 ok, 1 runtime failure, 2 usage error
@@ -111,7 +122,7 @@ exit codes: 0 ok, 1 runtime failure, 2 usage error
 
 // notAvailable lists what this version does not do.
 var notAvailable = []string{
-	"removal of profile data by any command but `blackbird hats remove` (one durable hat, on request); `blackbird hats uninstall` never removes profile data, and throwaway profiles are removed at launch",
+	"removal of profile data by any command but `blackbird hats remove` (one hat, on request); `blackbird hats uninstall` never removes profile data, and throwaway profiles are removed at launch",
 	"machine-wide browser policy (only by the separate, root-only `blackbird hats policy install`; apply never writes it)",
 	"proxy file generation",
 	"background cleanup agent (throwaway profiles are purged at launch only)",
@@ -165,6 +176,9 @@ type app struct {
 	// onPage, when set, is told the process id and opener path of a page that is ready,
 	// before the browser starts; only tests set it.
 	onPage func(pid int, opener string)
+	// exeFn gives this program's own path for `blackbird hats update`; nil means os.Executable with links
+	// resolved. Only tests set it.
+	exeFn func() (string, error)
 }
 
 // Main is the whole program behind `blackbird hats <command>`: args are the words after
@@ -227,6 +241,8 @@ func (a *app) run(args []string, stdout, stderr io.Writer) int {
 		return a.cmdDoctor(args[1:], stdout, stderr)
 	case "policy":
 		return a.cmdPolicy(args[1:], stdout, stderr)
+	case "update":
+		return a.cmdUpdate(args[1:], stdout, stderr)
 	case "version":
 		if len(args) != 1 {
 			fmt.Fprint(stderr, usageText)
@@ -279,6 +295,10 @@ func (a *app) cmdInit(args []string, stdout, stderr io.Writer) int {
 	if len(pos) != 0 {
 		fmt.Fprintf(stderr, "blackbird hats init: unexpected argument %q\n\n%s", pos[0], usageText)
 		return 2
+	}
+	if a.euid() == 0 {
+		fmt.Fprint(stderr, "blackbird hats init: refusing to run as root: it would write the configuration file and its folder in your home as root. Run it as your own user; only `blackbird hats policy install` and `blackbird hats policy remove` need root\n")
+		return 1
 	}
 	id, err := browser.NewInstallationID()
 	if err != nil {
@@ -356,13 +376,14 @@ func (a *app) cmdPlan(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if a.euid() == 0 {
-		fmt.Fprint(stderr, "blackbird hats plan: refusing to run as root: it would read your home as root. Run it as your own user; only `blackbird hats policy install` needs root\n")
+		fmt.Fprint(stderr, "blackbird hats plan: refusing to run as root: it would read your home as root. Run it as your own user; only `blackbird hats policy install` and `blackbird hats policy remove` need root\n")
 		return 1
 	}
 	f, home, ok := a.load("plan", path, stderr)
 	if !ok {
 		return 1
 	}
+	warnLaunchFlags(stderr, "plan", f, home, "")
 	fmt.Fprintf(stdout, "configuration: %s\nprofiles root: %s\ndefault hat:   %s\nstart page:    %s\n\nhats:\n", path, f.RootDir(home), f.DefaultHat, startPageText(f))
 	_, rootErr := browser.CheckManagedRoot(f.RootDir(home), f.Owner(false))
 	for _, h := range f.Hats {
@@ -424,7 +445,7 @@ func (a *app) cmdStatus(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if a.euid() == 0 {
-		fmt.Fprint(stderr, "blackbird hats status: refusing to run as root: it would read your home as root. Run it as your own user; only `blackbird hats policy install` needs root\n")
+		fmt.Fprint(stderr, "blackbird hats status: refusing to run as root: it would read your home as root. Run it as your own user; only `blackbird hats policy install` and `blackbird hats policy remove` need root\n")
 		return 1
 	}
 	home, err := a.home()
@@ -490,7 +511,7 @@ func (a *app) cmdLaunch(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if a.euid() == 0 {
-		fmt.Fprint(stderr, "blackbird hats launch: refusing to run as root: it would create profile folders and start the browser in your home as root. Run it as your own user; only `blackbird hats policy install` needs root\n")
+		fmt.Fprint(stderr, "blackbird hats launch: refusing to run as root: it would create profile folders and start the browser in your home as root. Run it as your own user; only `blackbird hats policy install` and `blackbird hats policy remove` need root\n")
 		return 1
 	}
 	f, home, ok := a.load("launch", path, stderr)
@@ -503,6 +524,9 @@ func (a *app) cmdLaunch(args []string, stdout, stderr io.Writer) int {
 	}
 	cfg := f.ToBrowserConfig(home)
 	cfg.AdoptLegacyMarkers = adopt
+	if _, found := cfg.Hat(name); found {
+		warnLaunchFlags(stderr, "launch", f, home, name)
+	}
 	if st, err := browser.CheckManagedRoot(cfg.ManagedRoot, f.Owner(adopt)); err != nil {
 		if st == browser.RootUnmarked {
 			reason := browser.RootMarkerReason(cfg.ManagedRoot, f.Owner(adopt))
@@ -576,7 +600,7 @@ func (a *app) applyCmd(args []string, stdout, stderr io.Writer, opt applyOpts) i
 		return 2
 	}
 	if a.euid() == 0 {
-		fmt.Fprint(stderr, "blackbird hats apply: refusing to run as root: it would create folders and markers in your home as root. Run it as your own user; only `blackbird hats policy install` needs root\n")
+		fmt.Fprint(stderr, "blackbird hats apply: refusing to run as root: it would create folders and markers in your home as root. Run it as your own user; only `blackbird hats policy install` and `blackbird hats policy remove` need root\n")
 		return 1
 	}
 	f, home, ok := a.load("apply", path, stderr)
@@ -1279,6 +1303,10 @@ func (a *app) cmdProve(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintf(stderr, "blackbird hats prove: cannot determine the home directory: %v\n", err)
 		return 1
+	}
+	// A configuration that cannot be read or is not valid is reported by the config check.
+	if f, err := hatsconfig.Load(path); err == nil && f.Validate(home) == nil {
+		warnLaunchFlags(stderr, "prove", f, home, "")
 	}
 	_, exit := a.proveReport(path, home, stdout)
 	return exit

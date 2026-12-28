@@ -368,7 +368,7 @@ func TestF8FailedEditKeepsTheOlderPrevious(t *testing.T) {
 
 // Nothing is ever deleted because of its name: files that look like temporary files stay,
 // whether the edit succeeds or is refused, and the success says where they are.
-func TestR3NothingIsDeletedByName(t *testing.T) {
+func TestNothingIsDeletedByName(t *testing.T) {
 	ed := newEditor(t, starter())
 	dir := filepath.Dir(ed.Path)
 	mine := []string{"config.yaml.tmp-my-notes", "config.yaml.tmp-backup.yaml", "config.yaml.previous.tmp-keep", "other.yaml.tmp-1"}
@@ -398,7 +398,7 @@ func TestR3NothingIsDeletedByName(t *testing.T) {
 
 // A crash right after the swap leaves the other program's save under a temporary name;
 // a later edit, refused or not, never deletes it and says where it is.
-func TestR3CrashAfterSwapKeepsTheOutsideSave(t *testing.T) {
+func TestCrashAfterSwapKeepsTheOutsideSave(t *testing.T) {
 	swapSupported(t)
 	ed := newEditor(t, starter())
 	dir := filepath.Dir(ed.Path)
@@ -441,7 +441,7 @@ func TestR3CrashAfterSwapKeepsTheOutsideSave(t *testing.T) {
 	}
 }
 
-func TestR3PreviousCannotBeKeptSoDisplacedBytesAreKept(t *testing.T) {
+func TestPreviousCannotBeKeptSoDisplacedBytesAreKept(t *testing.T) {
 	swapSupported(t)
 	ed := newEditor(t, starter())
 	dir := filepath.Dir(ed.Path)
@@ -466,7 +466,7 @@ func TestR3PreviousCannotBeKeptSoDisplacedBytesAreKept(t *testing.T) {
 	assertNoTemps(t, dir)
 }
 
-func TestR3NoSwapAndPreviousBlockedRefusesBeforeReplacing(t *testing.T) {
+func TestNoSwapAndPreviousBlockedRefusesBeforeReplacing(t *testing.T) {
 	orig := swapFiles
 	swapFiles = func(a, b string) error { return errSwapUnsupported }
 	defer func() { swapFiles = orig }()
@@ -482,7 +482,7 @@ func TestR3NoSwapAndPreviousBlockedRefusesBeforeReplacing(t *testing.T) {
 }
 
 // A comment at the dash's depth or at the margin between two keys of the last hat belongs to that hat.
-func TestR3ShallowCommentBetweenKeysOfTheLastHat(t *testing.T) {
+func TestShallowCommentBetweenKeysOfTheLastHat(t *testing.T) {
 	for _, c := range []string{"# note", "  # note", " # note", "   # note", "    # note"} {
 		text := head + "hats:\n  - name: a\n" + c + "\n    class: durable\nbrowser:\n  binary_path: \"\"\n"
 		ed := newEditor(t, text)
@@ -496,7 +496,7 @@ func TestR3ShallowCommentBetweenKeysOfTheLastHat(t *testing.T) {
 	}
 }
 
-func TestR3VolumeWithoutCloningKeepsModeAndGroup(t *testing.T) {
+func TestVolumeWithoutCloningKeepsModeAndGroup(t *testing.T) {
 	orig, origSwap := cloneFiles, swapFiles
 	cloneFiles = func(a, b string) error { return errCloneUnavailable }
 	swapFiles = func(a, b string) error { return errSwapUnsupported }
@@ -524,7 +524,7 @@ func TestR3VolumeWithoutCloningKeepsModeAndGroup(t *testing.T) {
 	}
 }
 
-func TestR3LockedAndDeleteProtectedFilesAreRefusedBeforeAnythingIsCreated(t *testing.T) {
+func TestLockedAndDeleteProtectedFilesAreRefusedBeforeAnythingIsCreated(t *testing.T) {
 	cases := map[string]func(p string) (func(), error){
 		"uchg": func(p string) (func(), error) {
 			err := exec.Command("/usr/bin/chflags", "uchg", p).Run()
@@ -564,7 +564,7 @@ func TestR3LockedAndDeleteProtectedFilesAreRefusedBeforeAnythingIsCreated(t *tes
 	}
 }
 
-func TestR3ForeignOwnerIsRefused(t *testing.T) {
+func TestForeignOwnerIsRefused(t *testing.T) {
 	fi, _ := os.Stat(newEditor(t, starter()).Path)
 	if foreignOwner(fi) {
 		t.Fatal("own file reported foreign")
@@ -582,7 +582,7 @@ type fakeInfo struct {
 
 func (f fakeInfo) Sys() any { return f.sys }
 
-func TestR3LinkPutInPlaceBeforeTheReplaceIsStale(t *testing.T) {
+func TestLinkPutInPlaceBeforeTheReplaceIsStale(t *testing.T) {
 	ed := newEditor(t, starter())
 	dir := filepath.Dir(ed.Path)
 	same := filepath.Join(dir, "elsewhere.yaml")
@@ -604,7 +604,7 @@ func TestR3LinkPutInPlaceBeforeTheReplaceIsStale(t *testing.T) {
 	assertNoTemps(t, dir)
 }
 
-func TestR3PreviousHasNoAccessList(t *testing.T) {
+func TestPreviousHasNoAccessList(t *testing.T) {
 	swapSupported(t)
 	ed := newEditor(t, starter())
 	if out, err := exec.Command("/bin/chmod", "+a", "group:staff allow read", ed.Path).CombinedOutput(); err != nil {
@@ -619,7 +619,7 @@ func TestR3PreviousHasNoAccessList(t *testing.T) {
 	}
 }
 
-func TestR3SetStartPageRefusesEmptyAndTheClassCheckComesFirst(t *testing.T) {
+func TestSetStartPageRefusesEmptyAndTheClassCheckComesFirst(t *testing.T) {
 	ed := newEditor(t, starter())
 	before := folderState(t, filepath.Dir(ed.Path))
 	if _, err := ed.SetStartPage("", ""); !errors.Is(err, ErrInvalid) {
@@ -641,7 +641,7 @@ func TestR3SetStartPageRefusesEmptyAndTheClassCheckComesFirst(t *testing.T) {
 	}
 }
 
-func TestR3NotARegularFileIsNotLoadable(t *testing.T) {
+func TestNotARegularFileIsNotLoadable(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "pipe.yaml")
 	if err := syscall.Mkfifo(p, 0o600); err != nil {
@@ -652,7 +652,7 @@ func TestR3NotARegularFileIsNotLoadable(t *testing.T) {
 	}
 }
 
-func TestR3LabelsUseUnicodeCategories(t *testing.T) {
+func TestLabelsUseUnicodeCategories(t *testing.T) {
 	bad := []string{"a\u2065b", "a\u206ab", "a\u115fb", "a\u1160b", "a\u3164b", "a\uffa0b", "a\U000e0001b", "a\U000e0041b", "a\u180bb", "   ", "\u00a0", "a\u200cb\u200c", "\u200cb", "a\u200d", "a\u200db"}
 	for _, s := range bad {
 		if err := CheckLabel(s); !errors.Is(err, ErrInvalid) {
@@ -903,7 +903,7 @@ func TestValueSpanChecksEachConditionOnItsOwn(t *testing.T) {
 	}
 }
 
-func TestR3ForeignOwnerRefusesTheEdit(t *testing.T) {
+func TestForeignOwnerRefusesTheEdit(t *testing.T) {
 	ed := newEditor(t, starter())
 	ownerIsForeign = func(os.FileInfo) bool { return true }
 	defer func() { ownerIsForeign = foreignOwner }()
@@ -916,7 +916,7 @@ func TestR3ForeignOwnerRefusesTheEdit(t *testing.T) {
 	}
 }
 
-func TestR3SocketIsNotLoadable(t *testing.T) {
+func TestSocketIsNotLoadable(t *testing.T) {
 	dir, err := os.MkdirTemp("/tmp", "h")
 	if err != nil {
 		t.Skip(err)
