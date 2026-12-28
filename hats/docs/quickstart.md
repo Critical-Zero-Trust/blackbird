@@ -1,8 +1,8 @@
 # blackbird_hats quickstart
 
-> **Released as 0.1.0 on 2026-12-24.** The release archive and the Homebrew recipe exist. Homebrew installed the program in tests from a local recipe and a local archive, and no run has used the recipe or the archive at its public address. The `blackbird` command works when you build it from the source, or run `./install.sh` from a copy of it, and a block marked **Works today.** runs there. A block marked **Planned.** has not been run as written. The [guide](guide.md) has the full install story, the checksum check and the web page version.
+> **Released as source (v0.2.0) on 2026-12-28.** The GitHub release with the archive, and the Homebrew recipe's address, follow; until then those routes are marked **Planned.** The `blackbird` command works when you build it from the source, or run `./install.sh` from a copy of it, and a block marked **Works today.** runs there. A block marked **Planned.** has not been run as written. The [guide](guide.md) has the full install story, the checksum check and the web page version.
 
-This page builds hats from source, makes a first configuration, creates the hats, proves the result and opens Chrome in one of them. Each `blackbird hats` command below that is marked Works today is run by the test suite, in a temporary home folder with a stand-in browser. The `install` line is not run by the test suite. The steps were also run in real Chrome on clean macOS guests by scripted journeys; what those runs covered and what they did not is stated once, in [What has been tested](guide.md#what-has-been-tested). The screenshots below come from scripted journeys in real Chrome that ran `blackbird hats`; the checks named in the text are checks of those journeys. Nothing else marked Planned has been run; Homebrew was run in tests from a local recipe and a local archive.
+This page builds hats from source, makes a first configuration, creates the hats, proves the result and opens Chrome in one of them. Each `blackbird hats` command below that is marked Works today is run by the test suite, in a temporary home folder with a stand-in browser. The `install` line is not run by the test suite. The steps were also run in real Chrome on clean macOS guests by scripted journeys; what those runs covered and what they did not is stated once, in [What has been tested](guide.md#what-has-been-tested). The screenshots below come from scripted journeys in real Chrome that ran `blackbird hats` from an earlier build, on 23 December 2026; the checks named in the text are checks of those journeys. Nothing else marked Planned has been run; Homebrew was run in tests from a local recipe and a local archive.
 
 A word in angle brackets, such as `<tag>` or `<path>`, stands for a value that you choose or that the program prints. Replace it, angle brackets included.
 
@@ -10,6 +10,7 @@ A word in angle brackets, such as `<tag>` or `<path>`, stands for a value that y
 
 - The latest macOS release and Chrome, stable channel.
 - Go 1.26.0 or newer, to build from source (the Homebrew route builds with its own Go). The Go version of the test runs is stated in the [guide](guide.md#install-go-with-homebrew). No ready-made program is offered for download, and none is signed with a developer identity or notarized.
+- `git`, to get the source; it comes with Apple's Xcode Command Line Tools. See [Get a copy of the source](#get-a-copy-of-the-source).
 - About 415 MB of free disk space for Go and the build (measured on one Mac with Go 1.27.5), plus room for Chrome data.
 - Nothing here needs administrator rights.
 
@@ -25,6 +26,17 @@ A word in angle brackets, such as `<tag>` or `<path>`, stands for a value that y
 **The source is in this repository.** The two routes marked Works today work from a copy of it; the release archive and the Homebrew recipe are the other two, and are marked Planned.
 
 The guide explains each route and the checks in order: [Quickstart in the guide](guide.md#quickstart).
+
+## Get a copy of the source
+
+The two routes marked Works today start in a copy of the source. Clone the repository and go into its folder; the steps below run there. The [guide](guide.md#get-a-copy-of-the-source) says more, including the ZIP file for a Mac without `git`.
+
+**Planned.** No test or scripted run has used this block as written: the runs used a copy of the source that was already on the Mac.
+
+```text
+git clone https://github.com/Critical-Zero-Trust/blackbird.git
+cd blackbird
+```
 
 ## Build and install by hand
 

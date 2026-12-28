@@ -17,7 +17,7 @@ func (e *env) mustLaunch(hat string) {
 }
 
 // Nested root inside a throwaway profile: plan, status and launch agree.
-func TestRound3_PlanStatusLaunchAgree_NestedRoot(t *testing.T) {
+func TestPlanStatusLaunchAgree_NestedRoot(t *testing.T) {
 	e := newEnv(t)
 	fakeProcessTable(t)
 	e.writeConfig("")
@@ -54,7 +54,7 @@ func TestRound3_PlanStatusLaunchAgree_NestedRoot(t *testing.T) {
 }
 
 // Dangling symbolic link as the hat folder: plan, status and launch agree.
-func TestRound3_PlanStatusLaunchAgree_DanglingLink(t *testing.T) {
+func TestPlanStatusLaunchAgree_DanglingLink(t *testing.T) {
 	e := newEnv(t)
 	e.writeConfig("")
 	e.mustLaunch("tmp")
@@ -82,7 +82,7 @@ func TestRound3_PlanStatusLaunchAgree_DanglingLink(t *testing.T) {
 
 // a firmlink spelling of an absent ~/Desktop is refused at plan
 // and at launch, and nothing is created.
-func TestRound3_FirmlinkAbsentProtectedRefusedAtPlanAndLaunch(t *testing.T) {
+func TestFirmlinkAbsentProtectedRefusedAtPlanAndLaunch(t *testing.T) {
 	e := newEnv(t)
 	if _, err := os.Stat("/System/Volumes/Data" + e.home); err != nil {
 		t.Skip("no /System/Volumes/Data spelling on this system")

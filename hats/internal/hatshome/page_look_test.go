@@ -12,7 +12,7 @@ import (
 
 // ---- capabilities and version in the state --------------------------------------
 
-func TestR4_StateCarriesTheOneCapabilityAndAVersion(t *testing.T) {
+func TestStateCarriesTheOneCapabilityAndAVersion(t *testing.T) {
 	e := newEnv(t)
 	e.login()
 	// A backend cannot put its own list there: the server's list replaces it.
@@ -56,7 +56,7 @@ func TestR4_StateCarriesTheOneCapabilityAndAVersion(t *testing.T) {
 	}
 }
 
-func TestR4_PageBuildsTabsFromCapabilitiesAndIgnoresUnknownIds(t *testing.T) {
+func TestPageBuildsTabsFromCapabilitiesAndIgnoresUnknownIds(t *testing.T) {
 	js := appJS(t)
 	for _, want := range []string{"KNOWN_CAPABILITIES", "S.state.capabilities", "KNOWN_CAPABILITIES[c.id]", "function renderTabs()"} {
 		if !strings.Contains(js, want) {
@@ -73,7 +73,7 @@ func TestR4_PageBuildsTabsFromCapabilitiesAndIgnoresUnknownIds(t *testing.T) {
 
 // ---- the look ---------------------------------------------------------------------
 
-func TestR4_LocalOnlySentenceAndBrand(t *testing.T) {
+func TestLocalOnlySentenceAndBrand(t *testing.T) {
 	html := webFiles(t)["web/index.html"]
 	if !strings.Contains(html, `<span>This page is local only, no external traffic/data</span>`) {
 		t.Error("the local-only sentence is not exact")
@@ -95,7 +95,7 @@ func TestR4_LocalOnlySentenceAndBrand(t *testing.T) {
 	}
 }
 
-func TestR4_OnlyThisReleasesThingsAreOnThePage(t *testing.T) {
+func TestOnlyThisReleasesThingsAreOnThePage(t *testing.T) {
 	for name, body := range webFiles(t) {
 		low := strings.ToLower(strings.ReplaceAll(body, "location.search", ""))
 		for _, bad := range []string{"resources?", "search", "pinned", "categor\\w*", "estate", "tunnel", "architecture", "access flows", "secure brows\\w*", "isolated", "groups?"} {
@@ -106,7 +106,7 @@ func TestR4_OnlyThisReleasesThingsAreOnThePage(t *testing.T) {
 	}
 }
 
-func TestR4_GreetingFollowsLocalTime(t *testing.T) {
+func TestGreetingFollowsLocalTime(t *testing.T) {
 	js := appJS(t)
 	for _, want := range []string{"'Good morning'", "'Good afternoon'", "'Good evening'", "now.getHours()", "h < 12", "h < 18", "greeting(new Date())"} {
 		if !strings.Contains(js, want) {
@@ -115,7 +115,7 @@ func TestR4_GreetingFollowsLocalTime(t *testing.T) {
 	}
 }
 
-func TestR4_MarkIsStaticSmallAndSimple(t *testing.T) {
+func TestMarkIsStaticSmallAndSimple(t *testing.T) {
 	svg := webFiles(t)["web/icon.svg"]
 	if len(svg) > 1500 {
 		t.Errorf("the mark is %d bytes: not simplified", len(svg))
@@ -131,7 +131,7 @@ func TestR4_MarkIsStaticSmallAndSimple(t *testing.T) {
 	}
 }
 
-func TestR4_FontsAreSystemFontsWithGeistFirst(t *testing.T) {
+func TestFontsAreSystemFontsWithGeistFirst(t *testing.T) {
 	css := webFiles(t)["web/style.css"]
 	m := regexp.MustCompile(`--font-ui:\s*([^;]+);`).FindStringSubmatch(css)
 	if m == nil || !strings.HasPrefix(strings.TrimSpace(m[1]), `"Geist", system-ui`) {
@@ -145,7 +145,7 @@ func TestR4_FontsAreSystemFontsWithGeistFirst(t *testing.T) {
 	}
 }
 
-func TestR4_LayoutRules(t *testing.T) {
+func TestLayoutRules(t *testing.T) {
 	css := webFiles(t)["web/style.css"]
 	for _, want := range []string{
 		".pill-local { grid-column: 1 / -1; grid-row: 3;",      // phone: the pill wraps under the header
@@ -173,7 +173,7 @@ func TestR4_LayoutRules(t *testing.T) {
 	}
 }
 
-func TestR4_TabsAreOneBorderedBox(t *testing.T) {
+func TestTabsAreOneBorderedBox(t *testing.T) {
 	css := webFiles(t)["web/style.css"]
 	if m := regexp.MustCompile(`(?s)\n\.tabs \{(.*?)\}`).FindStringSubmatch(css); m == nil || !strings.Contains(m[1], "border: 1px solid") || !strings.Contains(m[1], "border-radius") {
 		t.Error("the tab group is not one bordered box")
@@ -215,7 +215,7 @@ func ratio(t *testing.T, a, b string) float64 {
 	return (la + 0.05) / (lb + 0.05)
 }
 
-func TestR4_TextContrastIsAtLeast4_5InBothThemes(t *testing.T) {
+func TestTextContrastIsAtLeast4_5InBothThemes(t *testing.T) {
 	css := webFiles(t)["web/style.css"]
 	i := strings.Index(css, "@media (prefers-color-scheme: dark)")
 	if i < 0 {

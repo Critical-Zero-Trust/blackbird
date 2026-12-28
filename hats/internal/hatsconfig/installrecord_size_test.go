@@ -8,7 +8,7 @@ import (
 )
 
 // The size limit is pinned by a literal: 1 MiB is read, one byte more is refused.
-func TestRound3_LoadSizeLimitIsExactlyOneMiB(t *testing.T) {
+func TestLoadSizeLimitIsExactlyOneMiB(t *testing.T) {
 	if MaxInstallRecordBytes != 1048576 {
 		t.Fatalf("MaxInstallRecordBytes = %d, want 1048576", MaxInstallRecordBytes)
 	}

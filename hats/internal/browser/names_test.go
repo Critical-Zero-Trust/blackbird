@@ -60,12 +60,12 @@ func TestPlistComment_FromNamesAndRefusesDashes(t *testing.T) {
 
 func TestChromePlistEmitter_UnconfiguredHint(t *testing.T) {
 	_, err := ChromePlistEmitter(Config{Names: Names{EmitCommand: "tool emit"}})
-	want := "browser: block is absent in catalog — run `tool emit` only when browser: is configured"
+	want := "browser: the configuration has no browser block — run `tool emit` only when browser: is configured"
 	if err == nil || err.Error() != want {
 		t.Fatalf("with an emit command: got %v, want %q", err, want)
 	}
 	_, err = ChromePlistEmitter(Config{})
-	if err == nil || err.Error() != "browser: block is absent in catalog" {
+	if err == nil || err.Error() != "browser: the configuration has no browser block" {
 		t.Fatalf("with empty names: got %v", err)
 	}
 }

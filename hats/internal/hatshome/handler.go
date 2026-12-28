@@ -307,7 +307,7 @@ func (s *Server) mapErr(w http.ResponseWriter, err error) {
 	case errors.Is(err, ErrStale):
 		body := errBody{Error: pick("The configuration changed since this page loaded it. It has been reloaded; check your entries and save again."), Kind: "stale"}
 		if st, lerr := s.backend.List(); lerr == nil {
-			st = decorate(st)
+			st = s.decorate(st)
 			body.State = &st
 		}
 		writeJSON(w, http.StatusConflict, body)
@@ -341,6 +341,9 @@ func clip(s string, n int) string {
 func (s *Server) apiSession(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Ticket string `json:"ticket"`
+		// Hat, when sent, names the hat the ticket is presented for. It must be
+		// the hat the ticket was issued for. It never changes the page's hat.
+		Hat *string `json:"hat"`
 	}
 	if !s.decode(w, r, &req) {
 		return
@@ -350,6 +353,13 @@ func (s *Server) apiSession(w http.ResponseWriter, r *http.Request) {
 	if !match {
 		s.mu.Unlock()
 		fail(w, http.StatusUnauthorized, "ticket", "That ticket is not the one this page was started with.")
+		return
+	}
+	// The ticket is bound to the hat it was issued for. A request for another hat
+	// is refused and does not use the ticket up.
+	if req.Hat != nil && *req.Hat != s.hat {
+		s.mu.Unlock()
+		fail(w, http.StatusForbidden, "ticket_hat", "That ticket was issued for another hat. Run `blackbird hats home` with the hat you want.")
 		return
 	}
 	// Control 3: one use, two minutes. A replay of a used ticket is refused
@@ -405,7 +415,7 @@ func (s *Server) apiState(w http.ResponseWriter, r *http.Request) {
 		s.mapErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, decorate(st))
+	writeJSON(w, http.StatusOK, s.decorate(st))
 }
 
 func (s *Server) hatExists(name string) (bool, error) {
@@ -481,7 +491,7 @@ func (s *Server) writeState(w http.ResponseWriter, st State, err error) {
 		s.mapErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, decorate(st))
+	writeJSON(w, http.StatusOK, s.decorate(st))
 }
 
 func checkRev(w http.ResponseWriter, rev string) bool {

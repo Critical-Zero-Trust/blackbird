@@ -45,7 +45,7 @@ const ownedByHats = "<dict>\n    <!-- policy-owner: hats:abc -->\n    <key>Old</
 // link to a victim file or for another regular file. The owner and mode are set through
 // the descriptor, so the victim is never changed, and the swapped name is never renamed
 // onto the policy path: the install is refused and reported. 300 runs of each.
-func TestWC2R1_TempNameSwappedBeforeRename(t *testing.T) {
+func TestPolicyWriter_TempNameSwappedBeforeRename(t *testing.T) {
 	const runs = 300
 	for _, op := range []string{"ReplaceOwned over a file", "InstallOwned over its own file", "ReplaceOwned, absent", "InstallOwned, absent"} {
 		for _, kind := range []string{"link", "other file"} {
@@ -107,7 +107,7 @@ func TestWC2R1_TempNameSwappedBeforeRename(t *testing.T) {
 
 // After the rename, a file put at the policy path is not reported as the install and no
 // flag is set on it.
-func TestWC2R1_PathSwappedRightAfterTheRename(t *testing.T) {
+func TestPolicyWriter_PathSwappedRightAfterTheRename(t *testing.T) {
 	for _, op := range []string{"ReplaceOwned", "InstallOwned"} {
 		path, _ := policySeams(t, 0)
 		victim := filepath.Join(t.TempDir(), "victim")
@@ -143,7 +143,7 @@ func TestWC2R1_PathSwappedRightAfterTheRename(t *testing.T) {
 // A file put at the policy path after the check and before the rename (here at the
 // ownership seam, so after the temporary file exists) is never replaced by a writer
 // that checked an owned file or an absent path.
-func TestWC2R1_ForeignFileAtTheSeamBeforeTheRenameIsKept(t *testing.T) {
+func TestPolicyWriter_ForeignFileAtTheSeamBeforeTheRenameIsKept(t *testing.T) {
 	const foreign = "<dict>\n    <!-- policy-owner: mdm -->\n    <key>Other</key>\n</dict>\n"
 	for _, op := range []string{"InstallOwned over its own file", "InstallOwned, absent"} {
 		path, _ := policySeams(t, 0)
@@ -267,7 +267,7 @@ func withDeadline(t *testing.T, what string, fn func()) {
 // socket and an oversized file. It never reads or follows them: the link's target is
 // untouched, the pipe is never opened, the oversized file (mode 0, so an open would
 // fail) is never opened. The difference line says why nothing was compared.
-func TestWC2R1_ReplaceModeOverUnreadableEntries(t *testing.T) {
+func TestPolicyWriter_ReplaceModeOverUnreadableEntries(t *testing.T) {
 	for _, k := range entryKinds {
 		wantNote := policyNotRegular
 		if strings.HasPrefix(k.name, "file over") {
@@ -373,7 +373,7 @@ func TestWC2R1_ReplaceModeOverUnreadableEntries(t *testing.T) {
 }
 
 // A folder at the path cannot be replaced by a rename: a clear error, nothing touched.
-func TestWC2R1_FolderAtThePathIsAnError(t *testing.T) {
+func TestPolicyWriter_FolderAtThePathIsAnError(t *testing.T) {
 	for _, op := range []string{"ReplaceOwned", "RemoveInstalled"} {
 		path, _ := policySeams(t, 0)
 		if err := os.MkdirAll(path, 0o755); err != nil {
@@ -401,7 +401,7 @@ func TestWC2R1_FolderAtThePathIsAnError(t *testing.T) {
 
 // An oversized regular file that has the immutable flag still has it cleared (through
 // a descriptor) so that it can be replaced; one without the flag is not opened at all.
-func TestWC2R1_OversizedImmutableFileHasItsFlagCleared(t *testing.T) {
+func TestPolicyWriter_OversizedImmutableFileHasItsFlagCleared(t *testing.T) {
 	path, _ := policySeams(t, 0)
 	_ = os.MkdirAll(filepath.Dir(path), 0o755)
 	if err := os.WriteFile(path, bytes.Repeat([]byte("x"), maxPolicyFile+1), 0o644); err != nil {
@@ -420,7 +420,7 @@ func TestWC2R1_OversizedImmutableFileHasItsFlagCleared(t *testing.T) {
 
 // ── the difference ────────────────────────────────────────────────────────────
 
-func TestWC2R1_DifferenceNamesChangedValuesNeverValues(t *testing.T) {
+func TestPolicyWriter_DifferenceNamesChangedValuesNeverValues(t *testing.T) {
 	// A made-up proxy address with a password in it, joined at run time so the
 	// source holds no address that a secret scanner reads as a credential.
 	proxy := "http://user:" + "SECRETPW" + "@proxy"
@@ -447,7 +447,7 @@ func TestWC2R1_DifferenceNamesChangedValuesNeverValues(t *testing.T) {
 	}
 }
 
-func TestWC2R1_DifferenceSaysWhenOnlyTheMarkerDiffers(t *testing.T) {
+func TestPolicyWriter_DifferenceSaysWhenOnlyTheMarkerDiffers(t *testing.T) {
 	plain := "<dict>\n    <key>A</key>\n    <true/>\n</dict>\n"
 	marked, _ := withOwnerMarker([]byte(plain), "integration")
 	for name, pair := range map[string][2][]byte{"unmarked to marked": {[]byte(plain), marked}, "other owner to ours": {[]byte(strings.Replace(string(marked), "integration", "hats:abc", 1)), marked}} {
@@ -463,7 +463,7 @@ func TestWC2R1_DifferenceSaysWhenOnlyTheMarkerDiffers(t *testing.T) {
 	}
 }
 
-func TestWC2R1_DifferenceStripsControlBytesAndNamesAKeyOnce(t *testing.T) {
+func TestPolicyWriter_DifferenceStripsControlBytesAndNamesAKeyOnce(t *testing.T) {
 	old := "<dict>\n<key>\x1b]0;pwned\x07\x1b[2J</key>\n<key>R</key><key>R</key><key>R</key>\n</dict>\n"
 	d := PolicyDifference([]byte(old), true, []byte("<dict>\n<key>B</key>\n</dict>\n"))
 	for _, c := range d {

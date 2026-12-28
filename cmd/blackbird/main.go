@@ -11,7 +11,7 @@ import (
 	"github.com/Critical-Zero-Trust/blackbird/hats"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 const usageText = `usage: blackbird <word> [arguments]
 

@@ -31,7 +31,7 @@ func TestControl1_ListenersMustBeLoopbackOnOnePort(t *testing.T) {
 		"v4-mapped non-lo": {mk(net.ParseIP("::ffff:192.0.2.1"), 4000)},
 	}
 	for name, ls := range bad {
-		if _, err := New(Options{Listeners: ls, Name: testName, Ticket: tk, Backend: newFakeBackend()}); err == nil {
+		if _, err := New(Options{Listeners: ls, Name: testName, Ticket: tk, Hat: "work", Backend: newFakeBackend()}); err == nil {
 			t.Errorf("%s: New accepted the listeners", name)
 		}
 	}
@@ -40,7 +40,7 @@ func TestControl1_ListenersMustBeLoopbackOnOnePort(t *testing.T) {
 		"v4 + v6": {newStubListener(4000), newStubListener6(4000)},
 		"v6":      {newStubListener6(4000)},
 	} {
-		if _, err := New(Options{Listeners: ls, Name: testName, Ticket: tk, Backend: newFakeBackend()}); err != nil {
+		if _, err := New(Options{Listeners: ls, Name: testName, Ticket: tk, Hat: "work", Backend: newFakeBackend()}); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -49,19 +49,19 @@ func TestControl1_ListenersMustBeLoopbackOnOnePort(t *testing.T) {
 func TestNewRefusesBadOptions(t *testing.T) {
 	tk, _ := NewTicket()
 	ls := []net.Listener{newStubListener(4000)}
-	if _, err := New(Options{Name: testName, Ticket: tk, Backend: newFakeBackend()}); err == nil {
+	if _, err := New(Options{Name: testName, Ticket: tk, Hat: "work", Backend: newFakeBackend()}); err == nil {
 		t.Error("no listener accepted")
 	}
-	if _, err := New(Options{Listeners: ls, Name: testName, Ticket: tk}); err == nil {
+	if _, err := New(Options{Listeners: ls, Name: testName, Ticket: tk, Hat: "work"}); err == nil {
 		t.Error("no backend accepted")
 	}
 	for _, short := range []string{"", "abc", strings.Repeat("a", 31), strings.Repeat("a", 129), strings.Repeat("a", 31) + "!"} {
-		if _, err := New(Options{Listeners: ls, Name: testName, Ticket: short, Backend: newFakeBackend()}); err == nil {
+		if _, err := New(Options{Listeners: ls, Name: testName, Ticket: short, Hat: "work", Backend: newFakeBackend()}); err == nil {
 			t.Errorf("ticket %q accepted", short)
 		}
 	}
 	for _, name := range []string{"", "h-", "h-0123", "h-0123456789abcdef0123456789abcde", "h-0123456789abcdef0123456789abcdefg", "x-0123456789abcdef0123456789abcdef", "h-0123456789ABCDEF0123456789ABCDEF", "localhost", "h-0123456789abcdef0123456789abcdef.evil"} {
-		if _, err := New(Options{Listeners: ls, Name: name, Ticket: tk, Backend: newFakeBackend()}); err == nil {
+		if _, err := New(Options{Listeners: ls, Name: name, Ticket: tk, Hat: "work", Backend: newFakeBackend()}); err == nil {
 			t.Errorf("name %q accepted", name)
 		}
 	}

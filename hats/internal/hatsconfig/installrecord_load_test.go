@@ -28,7 +28,7 @@ func r1Setup(t *testing.T) (root string, f *File) {
 	return root, &File{InstallationID: r1ID, ProfilesRoot: root}
 }
 
-func TestRound1_MatchesChecksEveryEntry(t *testing.T) {
+func TestMatchesChecksEveryEntry(t *testing.T) {
 	root, f := r1Setup(t)
 	outside := filepath.Join(filepath.Dir(root), "Documents")
 	os.MkdirAll(outside, 0o700)
@@ -66,7 +66,7 @@ func TestRound1_MatchesChecksEveryEntry(t *testing.T) {
 	}
 }
 
-func TestRound1_RootThatIsALinkIsRefused(t *testing.T) {
+func TestRootThatIsALinkIsRefused(t *testing.T) {
 	base, _ := filepath.EvalSymlinks(t.TempDir())
 	real := filepath.Join(base, "real")
 	os.Mkdir(real, 0o700)
@@ -79,7 +79,7 @@ func TestRound1_RootThatIsALinkIsRefused(t *testing.T) {
 	}
 }
 
-func TestRound1_LoadHasASizeLimit(t *testing.T) {
+func TestLoadHasASizeLimit(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, InstallRecordName)
 	body := `{"version":1,"installation_id":"` + r1ID + `","profiles_root":"/x","folders":[],"markers":[]}`
@@ -94,7 +94,7 @@ func TestRound1_LoadHasASizeLimit(t *testing.T) {
 }
 
 // A link whose target is a valid record is still refused (not read through).
-func TestRound1_LoadRefusesALinkToAValidRecord(t *testing.T) {
+func TestLoadRefusesALinkToAValidRecord(t *testing.T) {
 	dir := t.TempDir()
 	target := filepath.Join(dir, "real.json")
 	if err := WriteInstallRecord(target, newRec()); err != nil {
@@ -111,7 +111,7 @@ func TestRound1_LoadRefusesALinkToAValidRecord(t *testing.T) {
 }
 
 // Replacing a record is a rename of a new file, never a write into the old one.
-func TestRound1_WriteReplacesAtomically(t *testing.T) {
+func TestWriteReplacesAtomically(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, InstallRecordName)
 	r := newRec()
@@ -138,7 +138,7 @@ func TestRound1_WriteReplacesAtomically(t *testing.T) {
 
 // A record with a pending field (the mechanism of the first versions) is refused, as
 // is any record with an unknown field.
-func TestRound2_LoadRefusesAPendingField(t *testing.T) {
+func TestLoadRefusesAPendingField(t *testing.T) {
 	root, _ := r1Setup(t)
 	for _, v := range []string{`["` + root + `"]`, `null`, `[]`} {
 		p := filepath.Join(t.TempDir(), "r.json")
@@ -156,7 +156,7 @@ func TestRound2_LoadRefusesAPendingField(t *testing.T) {
 }
 
 // The limit is exact: 1 MiB is read, one byte more is refused.
-func TestRound2_LoadSizeLimitBoundary(t *testing.T) {
+func TestLoadSizeLimitBoundary(t *testing.T) {
 	p := filepath.Join(t.TempDir(), InstallRecordName)
 	body := `{"version":1,"installation_id":"` + r1ID + `","profiles_root":"/x","folders":[],"markers":[]}`
 	os.WriteFile(p, []byte(body+strings.Repeat(" ", MaxInstallRecordBytes-len(body))), 0o600)

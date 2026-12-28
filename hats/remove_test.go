@@ -9,6 +9,7 @@ package hats
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -74,22 +75,18 @@ func TestRemoveRefusesUnknownHat(t *testing.T) {
 	refused(t, e, `unknown hat "nope"`, "nope", "--yes")
 }
 
-func TestRemoveRefusesThrowawayHat(t *testing.T) {
-	e := removeEnv(t)
-	refused(t, e, "throwaway hat", "tmp", "--yes")
-}
-
 func TestRemoveRefusesWhileTheBrowserRuns(t *testing.T) {
 	e := removeEnv(t)
 	e.a.removeOpts.InUse = func(string, *os.Root) bool { return true }
 	refused(t, e, "browser is running", "keep", "--yes")
 }
 
-// The production check sees Chrome's SingletonLock in the folder, with no seam set.
+// The production check sees Chrome's SingletonLock in the folder naming a running
+// process (this test's own), with no seam set.
 func TestRemoveRefusesWhileTheLockIsHeld(t *testing.T) {
 	e := removeEnv(t)
 	e.a.removeOpts.InUse = nil
-	if err := os.Symlink("host-1234", filepath.Join(e.keep(), "SingletonLock")); err != nil {
+	if err := os.Symlink(thisHost(t)+"-"+strconv.Itoa(os.Getpid()), filepath.Join(e.keep(), "SingletonLock")); err != nil {
 		t.Fatal(err)
 	}
 	refused(t, e, "browser is running", "keep", "--yes")
@@ -424,8 +421,9 @@ func TestRemoveReportsAnUnfinishableTombstoneByPath(t *testing.T) {
 	}
 }
 
-// Case: a stale lock refusal names the lock file and the way forward.
-func TestRemoveStaleLockMessageNamesTheLockAndTheWayForward(t *testing.T) {
+// Case: a lock refusal names the lock file and the way forward. The lock names another
+// computer ("nohost"), which refuses by the host rule whatever its process id.
+func TestRemoveLockRefusalMessageNamesTheLockAndTheWayForward(t *testing.T) {
 	e := removeEnv(t)
 	e.a.removeOpts.InUse = nil
 	lock := filepath.Join(e.keep(), "SingletonLock")

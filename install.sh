@@ -11,7 +11,10 @@
 #   5. not root         refuses to run as root; it never uses sudo
 #   6. build            CGO_ENABLED=0 GOFIPS140=certified, go build -trimpath, from the folder this script is in
 #   7. install          into ~/.local/bin (or --bin DIR); the old program is kept as blackbird.previous
-#                       and put back if the new one does not answer "version"
+#                       and put back if the new one does not answer "version"; then, next to the program,
+#                       the update script (blackbird-update.sh, from update.sh in this folder) and the install
+#                       marker (blackbird.install-route: the route and the SHA-256 of the program installed),
+#                       which "blackbird hats update" needs
 #   8. PATH             only if the folder is not on PATH: shows the exact line and file, asks, adds one marked line
 #   9. setup            blackbird hats setup
 #
@@ -69,8 +72,8 @@ Builds blackbird from this folder with your Go and installs it.
                 setup is run with --yes, so it uses its default start page (browser)
   --no-path     never touch a shell start-up file
   --no-setup    do not run "blackbird hats setup" at the end
-  --uninstall   remove the installed program, its .previous copy, any .blackbird.new.* staging file and the one line this script added to
-                a shell start-up file. Your hats, their data and your configuration are not touched;
+  --uninstall   remove the installed program, its .previous copy, the update script and install marker next to it,
+                any .blackbird.new.* staging file and the one line this script added to a shell start-up file. Your hats, their data and your configuration are not touched;
                 to delete a hat's data, run "blackbird hats remove NAME" first.
   --help        show this text
 
@@ -307,13 +310,13 @@ remove_marked_line() {
 if [ "$UNINSTALL" = 1 ]; then
 	[ "$(id -u)" -ne 0 ] || die "do not run this as root or with sudo"
 	TMPD=$(mktemp -d "${TMPDIR:-/tmp}/blackbird-install.XXXXXX") || die "cannot make a temporary folder"
-	for _p in "$BIN/$PROG" "$BIN/$PROG.previous"; do
+	for _p in "$BIN/$PROG" "$BIN/$PROG.previous" "$BIN/$PROG-update.sh" "$BIN/$PROG.install-route"; do
 		if [ -d "$_p" ] && [ ! -L "$_p" ]; then
 			die "$_p is a folder; not removing it"
 		fi
 	done
 	_removed=0
-	for _p in "$BIN/$PROG" "$BIN/$PROG.previous" "$BIN"/."$PROG".new.*; do
+	for _p in "$BIN/$PROG" "$BIN/$PROG.previous" "$BIN/$PROG-update.sh" "$BIN/$PROG.install-route" "$BIN"/."$PROG".new.*; do
 		if [ -e "$_p" ] || [ -L "$_p" ]; then
 			rm -f -- "${_p:?}" || die "cannot remove $_p"
 			say "Removed $_p"
@@ -383,9 +386,11 @@ done
 if [ -L "$BIN/$PROG" ] || [ -d "$BIN/$PROG" ] || { [ -e "$BIN/$PROG" ] && [ ! -f "$BIN/$PROG" ]; }; then
 	die "$BIN/$PROG exists and is not a plain file (a symbolic link or a folder); remove it or use --bin"
 fi
-if [ -L "$BIN/$PROG.previous" ] || [ -d "$BIN/$PROG.previous" ]; then
-	die "$BIN/$PROG.previous exists and is a symbolic link or a folder; remove it or use --bin"
-fi
+for _p in "$BIN/$PROG.previous" "$BIN/$PROG-update.sh" "$BIN/$PROG.install-route"; do
+	if [ -L "$_p" ] || [ -d "$_p" ]; then
+		die "$_p exists and is a symbolic link or a folder; remove it or use --bin"
+	fi
+done
 
 TMPD=$(mktemp -d "${TMPDIR:-/tmp}/blackbird-install.XXXXXX") || die "cannot make a temporary folder"
 
@@ -438,6 +443,38 @@ say "Installed $BIN/$PROG ($("$BIN/$PROG" version 2>&1 | head -n 1))"
 say "Built with Go $GO_VER."
 if [ "$HAD_PREV" = 1 ]; then
 	say "The program it replaced is kept as $BIN/$PROG.previous"
+fi
+
+# ---- 7b. the update script and the install marker
+
+# "blackbird hats update" runs the update script next to the program. The marker tells that script that this installer
+# put the program there, and which program (its SHA-256): a program copied over it later, such as a hand build, no longer
+# matches and is not updated. Each file is written beside its place and moved into it in one step, so a script that is
+# running while it is replaced keeps reading its old copy.
+if [ -f "$SCRIPT_DIR/update.sh" ]; then
+	STAGE=$BIN/.$PROG.new.$$.update
+	if cp -- "$SCRIPT_DIR/update.sh" "$STAGE" && chmod 755 "$STAGE" && mv -f -- "$STAGE" "$BIN/$PROG-update.sh"; then
+		STAGE=
+		say "Installed the update script $BIN/$PROG-update.sh"
+	else
+		rm -f -- "${STAGE:?}" 2>/dev/null || true
+		STAGE=
+		warn "could not install $BIN/$PROG-update.sh; \"blackbird hats update\" will not work until ./install.sh is run again"
+	fi
+else
+	warn "there is no update.sh in $SCRIPT_DIR, so \"blackbird hats update\" will not work for this install"
+fi
+SUM=$(shasum -a 256 < "$BIN/$PROG" 2>/dev/null | sed -n 's/^\([0-9a-f]\{64\}\).*$/\1/p')
+STAGE=$BIN/.$PROG.new.$$.marker
+if [ -n "$SUM" ] &&
+	printf '# Written by install.sh; read by blackbird-update.sh. Do not edit.\nformat=1\nroute=install.sh\nsha256=%s\n' "$SUM" > "$STAGE" &&
+	chmod 644 "$STAGE" && mv -f -- "$STAGE" "$BIN/$PROG.install-route"; then
+	STAGE=
+	say "Wrote the install marker $BIN/$PROG.install-route"
+else
+	rm -f -- "${STAGE:?}" 2>/dev/null || true
+	STAGE=
+	warn "could not write the install marker $BIN/$PROG.install-route; \"blackbird hats update\" will refuse until ./install.sh is run again"
 fi
 
 # ---- 8. PATH

@@ -1,7 +1,8 @@
 package hats
 
 // remove.go — `blackbird hats remove <hat>`: delete the profile
-// data of one durable hat, and nothing else. The deletion is browser.RemoveHatData,
+// data of one hat, and nothing else (for a throwaway hat, what its last session left until
+// the next launch empties it). The deletion is browser.RemoveHatData,
 // which refuses before touching anything and deletes only by the identity it checked.
 // This file adds what belongs to the command: root refusal, the confirmation, the
 // install record, and the output. The hat's entry in the configuration is not edited.
@@ -35,7 +36,7 @@ func (a *app) cmdRemove(args []string, stdout, stderr io.Writer) int {
 	}
 	name := pos[0]
 	if a.euid() == 0 {
-		fmt.Fprint(stderr, "blackbird hats remove: refusing to run as root: it would delete folders in your home as root. Run it as your own user; only `blackbird hats policy install` needs root\n")
+		fmt.Fprint(stderr, "blackbird hats remove: refusing to run as root: it would delete folders in your home as root. Run it as your own user; only `blackbird hats policy install` and `blackbird hats policy remove` need root\n")
 		return 1
 	}
 	f, home, ok := a.load("remove", path, stderr)
@@ -48,10 +49,7 @@ func (a *app) cmdRemove(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "blackbird hats remove: unknown hat %q; configured hats: %s\n", name, strings.Join(hatNames(f), ", "))
 		return 1
 	}
-	if hat.Durability == hatsconfig.ClassThrowaway {
-		fmt.Fprintf(stderr, "blackbird hats remove: %q is a throwaway hat: its data is already removed at every launch, so there is nothing to remove\n", name)
-		return 1
-	}
+	throwaway := hat.Durability == hatsconfig.ClassThrowaway
 	root := f.RootDir(home)
 	recPath := hatsconfig.InstallRecordPath(path)
 	// First every check, changing nothing (a dry run of the real thing).
@@ -68,13 +66,23 @@ func (a *app) cmdRemove(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "nothing to do: hat %q has no profile folder (%s)\n", name, f.ProfileDir(name, home))
 		return 0
 	}
+	if res.Empty && len(res.Tombstones) == 0 {
+		fmt.Fprintf(stdout, "nothing to remove: the folder of throwaway hat %q holds only its ownership marker (%s)\n", name, res.Dir)
+		return 0
+	}
+	what := "the profile data of hat"
+	interrupted := "an interrupted removal"
+	if throwaway {
+		what = "the data the last session left in throwaway hat"
+		interrupted = "an interrupted removal or launch"
+	}
 	if dry {
-		fmt.Fprintf(stdout, "dry run: nothing removed or written; a real run would remove the profile data of hat %q:\n", name)
-		if !res.FolderAbsent {
+		fmt.Fprintf(stdout, "dry run: nothing removed or written; a real run would remove %s %q:\n", what, name)
+		if !res.FolderAbsent && !res.Empty {
 			fmt.Fprintf(stdout, "  %s\n  %s\n", res.Dir, res.Marker)
 		}
 		for _, t := range res.Tombstones {
-			fmt.Fprintf(stdout, "  leftover of an interrupted removal: %s\n", filepath.Join(root, t))
+			fmt.Fprintf(stdout, "  leftover of %s: %s\n", interrupted, filepath.Join(root, t))
 		}
 		fmt.Fprintf(stdout, "install record %s: not written (dry run)\nthe hat's entry in %s is not edited by remove\n", recPath, path)
 		return 0
@@ -85,14 +93,18 @@ func (a *app) cmdRemove(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		where := res.Dir
-		if res.FolderAbsent {
+		if res.FolderAbsent || res.Empty {
 			var ts []string
 			for _, t := range res.Tombstones {
 				ts = append(ts, filepath.Join(root, t))
 			}
-			where = strings.Join(ts, ", ") + " (left by an interrupted removal)"
+			where = strings.Join(ts, ", ") + " (left by " + interrupted + ")"
 		}
-		fmt.Fprintf(stdout, "this deletes ALL profile data of hat %q (cookies, logins, history, bookmarks, extensions) in %s and cannot be undone.\ntype the hat name to confirm: ", name, where)
+		kind := "hat"
+		if throwaway {
+			kind = "throwaway hat"
+		}
+		fmt.Fprintf(stdout, "this deletes ALL profile data of %s %q (cookies, logins, history, bookmarks, extensions) in %s and cannot be undone.\ntype the hat name to confirm: ", kind, name, where)
 		line, _ := bufio.NewReader(a.stdin).ReadString('\n')
 		if strings.TrimSpace(line) != name {
 			fmt.Fprint(stderr, "\nblackbird hats remove: the typed name does not match; nothing was removed\n")
@@ -124,8 +136,8 @@ func (a *app) cmdRemove(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "blackbird hats remove: the configuration changed while this command waited: hat %q is no longer in it; nothing was removed\n", name)
 		return 1
 	}
-	if hat2.Durability != hatsconfig.ClassDurable {
-		fmt.Fprintf(stderr, "blackbird hats remove: the configuration changed while this command waited: hat %q is no longer a durable hat; nothing was removed\n", name)
+	if hat2.Durability != hat.Durability {
+		fmt.Fprintf(stderr, "blackbird hats remove: the configuration changed while this command waited: hat %q is no longer a %s hat; nothing was removed\n", name, hat.Durability)
 		return 1
 	}
 	f, cfg = f2, cfg2
@@ -139,21 +151,27 @@ func (a *app) cmdRemove(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "blackbird hats remove: hat %q has no profile folder any more (another command removed it); nothing was removed by this command\n", name)
 		return 1
 	}
+	if chk.Empty && len(chk.Tombstones) == 0 {
+		fmt.Fprintf(stderr, "blackbird hats remove: the folder of throwaway hat %q holds only its ownership marker now (another command emptied it); nothing was removed by this command\n", name)
+		return 1
+	}
 	res, err = browser.RemoveHatData(cfg, name, false, browser.Deps{}, opt)
 	if err != nil {
 		fmt.Fprintf(stderr, "blackbird hats remove: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "removed the profile data of hat %q:\n", name)
-	if !res.FolderAbsent {
+	fmt.Fprintf(stdout, "removed %s %q:\n", what, name)
+	if !res.FolderAbsent && !res.Empty {
 		fmt.Fprintf(stdout, "  %s\n  %s\n", res.Dir, res.Marker)
 	}
 	for _, t := range res.Tombstones {
-		fmt.Fprintf(stdout, "  leftover of an interrupted removal: %s\n", filepath.Join(root, t))
+		fmt.Fprintf(stdout, "  leftover of %s: %s\n", interrupted, filepath.Join(root, t))
 	}
 	exit := 0
 	rec, lerr := hatsconfig.LoadInstallRecord(recPath)
 	switch {
+	case res.Empty:
+		fmt.Fprintf(stdout, "install record %s: unchanged (the hat's folder and marker are kept)\n", recPath)
 	case errors.Is(lerr, os.ErrNotExist):
 		fmt.Fprintf(stdout, "install record %s: none, nothing to update\n", recPath)
 	case lerr != nil:

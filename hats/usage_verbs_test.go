@@ -15,7 +15,7 @@ import (
 var hatsVerbs = map[string]bool{
 	"init": true, "plan": true, "status": true, "launch": true, "apply": true,
 	"uninstall": true, "remove": true, "prove": true, "doctor": true, "policy": true, "version": true,
-	"setup": true, "home": true, "add": true, "edit": true, "start-page": true,
+	"setup": true, "home": true, "add": true, "edit": true, "start-page": true, "update": true,
 }
 
 // otherProgramVerbs are words that are not verbs of hats. Usage must not list them and

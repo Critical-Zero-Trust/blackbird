@@ -69,7 +69,7 @@ func has(l []string, s string) bool {
 
 // The root folder appears, with another program's data, after the plan: refused, and
 // never reported as created by this call.
-func TestRound1_RootMadeByAnotherProgramInWindowIsNotCreated(t *testing.T) {
+func TestRootMadeByAnotherProgramInWindowIsNotCreated(t *testing.T) {
 	home := tempHome(t)
 	parent := filepath.Join(home, "apps")
 	os.MkdirAll(parent, 0o700)
@@ -92,7 +92,7 @@ func TestRound1_RootMadeByAnotherProgramInWindowIsNotCreated(t *testing.T) {
 
 // An empty root made by another program in the window: the root is Kept, only this
 // call's marker is listed.
-func TestRound1_EmptyRootMadeInWindowIsKeptNotCreated(t *testing.T) {
+func TestEmptyRootMadeInWindowIsKeptNotCreated(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	inWindow(t, func() { os.Mkdir(root, 0o700) })
@@ -107,7 +107,7 @@ func TestRound1_EmptyRootMadeInWindowIsKeptNotCreated(t *testing.T) {
 
 // A concurrent launch made the root, its marker, a durable hat folder, its marker and
 // data in the window: none of it is reported as created.
-func TestRound1_LaunchMadeRootAndHatInWindowIsNotCreated(t *testing.T) {
+func TestLaunchMadeRootAndHatInWindowIsNotCreated(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	inWindow(t, func() {
@@ -130,7 +130,7 @@ func TestRound1_LaunchMadeRootAndHatInWindowIsNotCreated(t *testing.T) {
 
 // A hat folder made empty by another program in the window: the folder is Kept, the
 // marker is this call's.
-func TestRound1_EmptyHatFolderMadeInWindowIsKeptMarkerIsOurs(t *testing.T) {
+func TestEmptyHatFolderMadeInWindowIsKeptMarkerIsOurs(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	if _, err := EnsureManaged(root, nil, testOwner); err != nil {
@@ -162,7 +162,7 @@ func beforeCreate(t *testing.T, path string, fn func()) {
 
 // The root folder is made by another program between the check and this call's Mkdir:
 // this call's Mkdir returns "exists", so the root is Kept, never created.
-func TestRound1_RootMadeJustBeforeOurMkdirIsKept(t *testing.T) {
+func TestRootMadeJustBeforeOurMkdirIsKept(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	beforeCreate(t, root, func() { os.Mkdir(root, 0o700) })
@@ -175,27 +175,30 @@ func TestRound1_RootMadeJustBeforeOurMkdirIsKept(t *testing.T) {
 	}
 }
 
-// The root marker is written by another program just before this call's exclusive create:
-// the root this run made then lacks this run's own marker, so it is not
-// recorded and the run fails. (An earlier version recorded the root; that was a defect.)
-func TestRound1_RootMarkerWrittenJustBeforeOursIsNotOurs(t *testing.T) {
+// This installation's root marker is written by another program (a launch started at the
+// same moment) just before this call's exclusive create: the root this run made then lacks
+// this run's own marker, so it is not recorded. (An earlier version recorded the root; that
+// was a defect.) The folder is still the one this run made and the marker is this
+// installation's, so the run goes on with the root kept, as if the other program had made it.
+// A marker of another installation there is refused (TestRootRace_ApplyMadeRootForeignMarkerRefused).
+func TestRootMarkerWrittenJustBeforeOursIsNotOurs(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	mk := filepath.Join(root, RootMarkerName)
 	beforeCreate(t, mk, func() { os.WriteFile(mk, v2RootMarker(), 0o600) })
 	j := &recordedPaths{}
 	res, err := EnsureManagedJournaled(root, nil, testOwner, j)
-	if err == nil || !strings.Contains(err.Error(), "NOT recorded") {
+	if err != nil {
 		t.Fatalf("err = %v", err)
 	}
-	if has(res.Markers, mk) || has(res.Folders, root) || len(j.folders)+len(j.markers) != 0 {
+	if has(res.Markers, mk) || has(res.Folders, root) || !has(res.Kept, root) || len(j.folders)+len(j.markers) != 0 {
 		t.Errorf("result %+v recorded %v %v", res, j.folders, j.markers)
 	}
 }
 
 // A hat folder made by another program just before this call's Mkdir is Kept; the
 // marker this call writes into it is listed.
-func TestRound1_HatFolderMadeJustBeforeOurMkdirIsKept(t *testing.T) {
+func TestHatFolderMadeJustBeforeOurMkdirIsKept(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	if _, err := EnsureManaged(root, nil, testOwner); err != nil {
@@ -214,7 +217,7 @@ func TestRound1_HatFolderMadeJustBeforeOurMkdirIsKept(t *testing.T) {
 
 // A hat folder made by another program with data in it just before our Mkdir: refused,
 // no marker written into it, nothing reported as created for it.
-func TestRound1_HatFolderWithDataJustBeforeOurMkdirIsRefused(t *testing.T) {
+func TestHatFolderWithDataJustBeforeOurMkdirIsRefused(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	if _, err := EnsureManaged(root, nil, testOwner); err != nil {
@@ -238,7 +241,7 @@ func TestRound1_HatFolderWithDataJustBeforeOurMkdirIsRefused(t *testing.T) {
 }
 
 // The hat marker is written by another program just before this call's exclusive create.
-func TestRound1_HatMarkerWrittenJustBeforeOursIsNotOurs(t *testing.T) {
+func TestHatMarkerWrittenJustBeforeOursIsNotOurs(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	if _, err := EnsureManaged(root, nil, testOwner); err != nil {
@@ -282,7 +285,7 @@ func (j *recJournal) Record(f, m []string) error {
 
 // One Record per folder with its marker: the root, then each hat; nothing between a
 // folder and its marker.
-func TestRound1_JournalSeesRootAndEachHatOnce(t *testing.T) {
+func TestJournalSeesRootAndEachHatOnce(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	j := &recJournal{}
@@ -300,7 +303,7 @@ func TestRound1_JournalSeesRootAndEachHatOnce(t *testing.T) {
 }
 
 // A failing record write stops the run and names what was made and not recorded.
-func TestRound2_RecordFailureStopsAndNamesWhatIsNotRecorded(t *testing.T) {
+func TestRecordFailureStopsAndNamesWhatIsNotRecorded(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	j := &recJournal{failOn: root}
@@ -329,7 +332,7 @@ func TestRound2_RecordFailureStopsAndNamesWhatIsNotRecorded(t *testing.T) {
 // A folder this run made is recorded only after every check
 // that follows its creation passed, so a foreign marker that turns up before ours
 // (a refusal) leaves the folder out of the record.
-func TestRound2_FolderNotRecordedWhenMarkerFails(t *testing.T) {
+func TestFolderNotRecordedWhenMarkerFails(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	if _, err := EnsureManaged(root, nil, testOwner); err != nil {
@@ -355,7 +358,7 @@ func TestRound2_FolderNotRecordedWhenMarkerFails(t *testing.T) {
 
 // The hat folder this run made is replaced by another program's folder with data
 // before the marker is written: the marker is not written into it, nothing recorded.
-func TestRound2_HatFolderSwappedBeforeMarkerGetsNoMarkerAndIsNotRecorded(t *testing.T) {
+func TestHatFolderSwappedBeforeMarkerGetsNoMarkerAndIsNotRecorded(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	if _, err := EnsureManaged(root, nil, testOwner); err != nil {
@@ -385,7 +388,7 @@ func TestRound2_HatFolderSwappedBeforeMarkerGetsNoMarkerAndIsNotRecorded(t *test
 }
 
 // The folder is replaced by a link to a sibling data folder: no marker there.
-func TestRound2_HatFolderReplacedByLinkGetsNoMarker(t *testing.T) {
+func TestHatFolderReplacedByLinkGetsNoMarker(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	if _, err := EnsureManaged(root, nil, testOwner); err != nil {
@@ -410,7 +413,7 @@ func TestRound2_HatFolderReplacedByLinkGetsNoMarker(t *testing.T) {
 }
 
 // The root is replaced after its handle was opened.
-func TestRound2_RootSwappedBeforeMarkerGetsNoMarkerAndIsNotRecorded(t *testing.T) {
+func TestRootSwappedBeforeMarkerGetsNoMarkerAndIsNotRecorded(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	beforeCreate(t, filepath.Join(root, RootMarkerName), func() {
@@ -429,7 +432,7 @@ func TestRound2_RootSwappedBeforeMarkerGetsNoMarkerAndIsNotRecorded(t *testing.T
 }
 
 // The root's parent vanishing mid-run is a refusal and is not created again.
-func TestRound2_ParentVanishingMidRunIsRefusedNotRecreated(t *testing.T) {
+func TestParentVanishingMidRunIsRefusedNotRecreated(t *testing.T) {
 	home := tempHome(t)
 	parent := filepath.Join(home, "data")
 	os.Mkdir(parent, 0o700)
@@ -457,7 +460,7 @@ func beforeRootHandle(t *testing.T, fn func()) {
 
 // The checks writeRootMarker makes through its own handle each refuse what changed
 // after the checks by path (an existing empty root keeps the window open).
-func TestRound2_RootHandleRechecks(t *testing.T) {
+func TestRootHandleRechecks(t *testing.T) {
 	cases := map[string]struct {
 		swap func(home, root string)
 		want string
@@ -497,7 +500,7 @@ func TestRound2_RootHandleRechecks(t *testing.T) {
 
 // A hat marker appearing for another installation just before ours is refused, not
 // accepted silently (the re-check after an "exists" answer).
-func TestRound2_ForeignHatMarkerJustBeforeOursIsRefused(t *testing.T) {
+func TestForeignHatMarkerJustBeforeOursIsRefused(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	if _, err := EnsureManaged(root, nil, testOwner); err != nil {
@@ -516,7 +519,7 @@ func TestRound2_ForeignHatMarkerJustBeforeOursIsRefused(t *testing.T) {
 }
 
 // No parent of the root is created, even a single missing level.
-func TestRound1_NoParentCreatedAndNamed(t *testing.T) {
+func TestNoParentCreatedAndNamed(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "missing", "profiles")
 	before := snapTree(t, home)
@@ -535,7 +538,7 @@ func TestRound1_NoParentCreatedAndNamed(t *testing.T) {
 }
 
 // PlanManaged ignores AdoptLegacy as EnsureManaged does: the pair agrees.
-func TestRound1_PlanIgnoresAdoptLegacy(t *testing.T) {
+func TestPlanIgnoresAdoptLegacy(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	os.MkdirAll(root, 0o700)
@@ -549,7 +552,7 @@ func TestRound1_PlanIgnoresAdoptLegacy(t *testing.T) {
 }
 
 // Dry run and real run agree on a tree that already holds an empty hat folder.
-func TestRound1_PlanAgreesOnExistingEmptyHatFolder(t *testing.T) {
+func TestPlanAgreesOnExistingEmptyHatFolder(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	if _, err := EnsureManaged(root, nil, testOwner); err != nil {
@@ -570,7 +573,7 @@ func TestRound1_PlanAgreesOnExistingEmptyHatFolder(t *testing.T) {
 }
 
 // The old behaviour that did not change: refusals leave the tree as it was.
-func TestRound1_StaticRefusalsLeaveTreeUnchanged(t *testing.T) {
+func TestStaticRefusalsLeaveTreeUnchanged(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	os.WriteFile(root, []byte("x"), 0o600)

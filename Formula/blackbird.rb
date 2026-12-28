@@ -1,5 +1,5 @@
 # The Homebrew formula "blackbird": a formula, not a cask, that lives in this repository (Formula/) and builds the
-# program from source with a pinned Go declared as a resource. Released as 0.1.0.
+# program from source with a pinned Go declared as a resource. Released as v0.2.0.
 #
 # The two top-level lines that name the release archive (url and sha256) are written after the archive exists:
 # the archive cannot hold its own checksum, so release archives leave Formula/ out. Homebrew reads the version

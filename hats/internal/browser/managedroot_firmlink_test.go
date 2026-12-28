@@ -26,7 +26,7 @@ func r3launch(t *testing.T, root, hat, class string) error {
 
 // a firmlink spelling of a protected location that does not exist yet is
 // refused at validation and nothing is created by a launch.
-func TestRound3_FirmlinkSpellingOfAbsentProtectedLocation(t *testing.T) {
+func TestFirmlinkSpellingOfAbsentProtectedLocation(t *testing.T) {
 	home := tempHome(t)
 	if _, err := os.Stat("/System/Volumes/Data" + home); err != nil {
 		t.Skip("no /System/Volumes/Data spelling on this system")
@@ -65,7 +65,7 @@ func TestRound3_FirmlinkSpellingOfAbsentProtectedLocation(t *testing.T) {
 
 // ProfileOwnership reports what launch does for a throwaway profile that
 // holds another root's marker.
-func TestRound3_ProfileOwnershipAgreesWithLaunchOnNestedRoot(t *testing.T) {
+func TestProfileOwnershipAgreesWithLaunchOnNestedRoot(t *testing.T) {
 	tempHome(t)
 	_, root := mkRootTree(t)
 	if err := r3launch(t, root, "tmp", "throwaway"); err != nil {
@@ -95,7 +95,7 @@ func TestRound3_ProfileOwnershipAgreesWithLaunchOnNestedRoot(t *testing.T) {
 
 // an existing empty folder directly inside Application Support is not
 // adopted; a new dedicated subdirectory is created; elsewhere an empty folder is adopted.
-func TestRound3_EmptyVendorFolderNotAdopted(t *testing.T) {
+func TestEmptyVendorFolderNotAdopted(t *testing.T) {
 	home := tempHome(t)
 	as := filepath.Join(home, "Library", "Application Support")
 	vendor := filepath.Join(as, "EmptyVendor")

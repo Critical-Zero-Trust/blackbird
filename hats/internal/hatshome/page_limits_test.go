@@ -224,7 +224,7 @@ func TestN1_RealLoopbackFullServerStillServesAndStops(t *testing.T) {
 	tk, _ := NewTicket()
 	name, _ := NewName()
 	const max = 16
-	s, err := New(Options{Listeners: lns, Name: name, Ticket: tk, Backend: b, MaxConns: max})
+	s, err := New(Options{Listeners: lns, Name: name, Ticket: tk, Hat: "work", Backend: b, MaxConns: max})
 	if err != nil {
 		t.Fatal(err)
 	}

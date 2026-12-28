@@ -26,7 +26,7 @@ func midRunRecord(t *testing.T, raw string) (rc int, er string, after, written s
 }
 
 // The re-read record must match this installation and root (the Matches check).
-func TestRound3_RereadRecordOfAnotherInstallationIsRefused(t *testing.T) {
+func TestRereadRecordOfAnotherInstallationIsRefused(t *testing.T) {
 	raw := `{"version":1,"installation_id":"another-installation","profiles_root":"@ROOT@","folders":[],"markers":[]}`
 	rc, er, after, written := midRunRecord(t, raw)
 	if rc != 1 || !strings.Contains(er, "cannot be used") {
@@ -39,7 +39,7 @@ func TestRound3_RereadRecordOfAnotherInstallationIsRefused(t *testing.T) {
 
 // A record that cannot be read on the re-read (the load error) stops the run and is
 // not overwritten.
-func TestRound3_RereadRecordThatCannotBeReadIsNotOverwritten(t *testing.T) {
+func TestRereadRecordThatCannotBeReadIsNotOverwritten(t *testing.T) {
 	raw := `{this is not json`
 	rc, er, after, written := midRunRecord(t, raw)
 	if rc != 1 || er == "" {
@@ -52,7 +52,7 @@ func TestRound3_RereadRecordThatCannotBeReadIsNotOverwritten(t *testing.T) {
 
 // The behaviour page states the two accepted residuals with their figures and the rule for
 // what is recorded.
-func TestRound3_ReadmeStatesResidualsWithFigures(t *testing.T) {
+func TestReadmeStatesResidualsWithFigures(t *testing.T) {
 	b, err := readDoc("docs/reference/behaviour.md")
 	if err != nil {
 		t.Fatal(err)

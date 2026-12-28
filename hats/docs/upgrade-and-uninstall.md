@@ -2,15 +2,13 @@
 
 Commands are written with the program name first, as in `blackbird hats plan`. A block marked **Works today.** runs in the source. A block marked **Planned.** is not built, or has not been run as written; it is a label, not a promise to build it. A word in angle brackets, such as `<new path>` or `<path>`, stands for a value that you choose or that the program prints.
 
-blackbird_hats has no `update` command.
-
 ## Upgrade
 
-There is no updater today. To move to a new version, fetch the new source from the repository, run `./install.sh` again or rebuild and install as in the [Quickstart](quickstart.md), then run `blackbird hats prove`. Update by the same route you installed with: if you installed with `--bin DIR`, give the same `--bin DIR` to `./install.sh` again. A different route can leave two copies of the program, and the old one may be the one that runs. The installer keeps the program it replaces as `blackbird.previous`. The configuration schema is version 2.
+To move to a new version by hand, fetch the new source from the repository, run `./install.sh` again or rebuild and install as in the [Quickstart](quickstart.md), then run `blackbird hats prove`. Update by the same route you installed with: if you installed with `--bin DIR`, give the same `--bin DIR` to `./install.sh` again. A different route can leave two copies of the program, and the old one may be the one that runs. The installer keeps the program it replaces as `blackbird.previous`. The configuration schema is version 2.
 
-**Planned.** A GitHub install would update with `blackbird hats update`, which would check for the latest release, run the installer's checks, build, replace the program and run `blackbird hats prove`. A Homebrew install updates with `brew update`, then `brew upgrade blackbird`. `blackbird hats update` is not built. See [the guide](guide.md#update).
+**Planned.** A program that `./install.sh` installed updates with `blackbird hats update`: it runs the update script that `./install.sh` put next to the program, which reads the latest release from GitHub, refuses it unless GitHub marks it immutable and the archive matches GitHub's SHA-256 digest, runs the release's `./install.sh`, keeps the old program as `blackbird.previous` and runs `blackbird hats prove`, putting the old program back if prove fails. It was run in tests against a stand-in release page, not the real one. An install made by version 0.1.0 has no update script and is updated by hand once. A Homebrew install updates with `brew update`, then `brew upgrade blackbird`. See [the guide](guide.md#update).
 
-This is the first release, so no earlier release exists. The test that takes a fresh copy of the source, rebuilds and reinstalls shows that after doing so `plan` works, the configuration is unchanged and a durable hat's state is still there after a launch; it ran against the same version, not an older one. The upgrade scenario and the upgrade journey (below) put this version over an older build of the same source with a lower version number (0.0.9), made by changing the number only; it is not a real earlier release. Both builds use the folder `~/Library/Application Support/blackbird/hats`.
+The upgrade from version 0.1.0 is not tested in this release. The test that takes a fresh copy of the source, rebuilds and reinstalls shows that after doing so `plan` works, the configuration is unchanged and a durable hat's state is still there after a launch; it ran against the same version, not an older one. The upgrade scenario and the upgrade journey (below) put this version over an older build of the same source with a lower version number (0.0.9), made by changing the number only; it is not the 0.1.0 release. Both builds use the folder `~/Library/Application Support/blackbird/hats`.
 
 ### A version 1 configuration
 
@@ -45,7 +43,7 @@ blackbird hats uninstall
 
 ![The output of blackbird hats uninstall, saved to a file by the test run](screenshots/j9-01-uninstall-output.png)
 
-`uninstall` leaves the configuration file. While it is there, `blackbird hats launch` would create the profiles root, hat folders and markers again, outside the install record. To stop using hats, delete the configuration file as well. A launch with no configuration stops with `no configuration at <path>; run: blackbird hats init` and nothing opens.
+`uninstall` leaves the configuration file. While it is there, `blackbird hats launch` would create the profiles root, hat folders and markers again, outside the install record. To stop using hats, delete the configuration file as well. If you want any hat's data deleted, first run `blackbird hats remove` for each such hat (see [Remove one hat's data](#remove-one-hats-data) below), because `remove` needs the configuration. A launch with no configuration stops with `no configuration at <path>; run: blackbird hats init` and nothing opens.
 
 ![A launch attempt after uninstall and deleting the configuration](screenshots/j9-02-launch-after-uninstall.png)
 
@@ -55,7 +53,7 @@ If `launch` created your folders before `apply` ran, `uninstall` does not reach 
 
 ## Remove one hat's data
 
-`uninstall` never removes profile data. To delete the data of one durable hat, close that hat's browser and run:
+`uninstall` never removes profile data. To delete the data of one hat, close that hat's browser and run:
 
 **Works today.** Run it in Terminal.
 
@@ -66,7 +64,7 @@ blackbird hats remove everyday
 
 ![The output of blackbird hats remove, saved to a file by the test run](screenshots/j6-02-remove-output.png)
 
-It checks the hat again (this installation's marker, no running browser, nothing nested), asks you to type the hat's name, and then deletes the hat's folder and marker, and nothing else. `--yes` skips the question; without a terminal and without `--yes` it refuses; `--dry-run` shows what would be removed and changes nothing. It refuses a throwaway hat (its data is already removed at every launch), a hat whose browser is running, and a folder it does not own, and it refuses as root. Other hats, the profiles root and files outside the hat's folder are not touched.
+It checks the hat again (this installation's marker, no running browser, nothing nested), asks you to type the hat's name, and then deletes the hat's folder and marker, and nothing else. `--yes` skips the question; without a terminal and without `--yes` it refuses; `--dry-run` shows what would be removed and changes nothing. For a throwaway hat it deletes the data the hat's last session left, which otherwise stays until the hat is opened again; if the folder holds only its marker it says there is nothing to remove. It refuses a hat whose browser is running (a lock file whose process is gone, left by a browser that crashed, is not a running browser), and a folder it does not own, and it refuses as root. Other hats, the profiles root and files outside the hat's folder are not touched.
 
 Remove and uninstall differ in what they remove. `uninstall` removes the markers and empty folders `apply` made and keeps every folder that holds data. `remove` removes one hat's data and leaves the rest of the installation, the install record (minus that hat's two entries) and the configuration in place. `remove` does not edit the configuration file: the hat stays configured, and the next `blackbird hats launch` of it starts with an empty profile. To drop the hat for good, delete its entry from the configuration yourself after removing its data. If it is your `default_hat`, choose another default first (`blackbird hats edit NAME --default`). In scripted journeys in real Chrome on a clean macOS guest (see [What has been tested](guide.md#what-has-been-tested)), the hat's data was gone, the relaunched hat was signed out with no bookmark, and the other hat's data was untouched (checks `j6-remove-deletes-hat-data`, `j6-remove-relaunch-starts-signed-out`, `j6-remove-relaunch-has-no-bookmark`, `j6-remove-leaves-sibling-hat`).
 

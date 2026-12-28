@@ -214,14 +214,15 @@ func (d *realDriver) onFolder(folder string) ([]procInfo, error) {
 
 // terminateScript asks the macOS application with the process id in argv[0] to quit the way the
 // menu does. It names a process id only, never an application name, so it cannot reach another
-// browser.
+// browser. In JavaScript for Automation a method with no arguments runs when its property is read:
+// `app.terminate` sends the request and gives the boolean, and adding parentheses would call that boolean.
 const terminateScript = `ObjC.import("AppKit");
 function run(argv) {
   var pid = parseInt(argv[0], 10);
   if (!(pid > 0)) { throw new Error("no process id"); }
   var app = $.NSRunningApplication.runningApplicationWithProcessIdentifier(pid);
   if (app.isNil()) { throw new Error("no application with that process id"); }
-  if (!app.terminate()) { throw new Error("the application did not accept the request"); }
+  if (!app.terminate) { throw new Error("the application did not accept the request"); }
 }`
 
 func osTerminate(pid int) error {

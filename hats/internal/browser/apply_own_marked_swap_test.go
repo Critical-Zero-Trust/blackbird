@@ -40,7 +40,7 @@ func replaceWithOwnMarked(t *testing.T, victim, scratch string, root bool, data 
 
 // A folder this run's Mkdir made is recorded only with this run's own marker create:
 // a replacement that carries this installation's marker is not recorded, exit non-zero.
-func TestRound4_MadeFolderReplacedByOwnMarkedFolderIsNotRecorded(t *testing.T) {
+func TestMadeFolderReplacedByOwnMarkedFolderIsNotRecorded(t *testing.T) {
 	for _, target := range []string{"hat", "root"} {
 		for _, data := range []bool{true, false} {
 			name := target + "/marker-only"
@@ -83,7 +83,7 @@ func TestRound4_MadeFolderReplacedByOwnMarkedFolderIsNotRecorded(t *testing.T) {
 }
 
 // The root swapped just before the root handle opens, for an own-marked data folder.
-func TestRound4_RootSwappedBeforeHandleForOwnMarkedDataFolderIsNotRecorded(t *testing.T) {
+func TestRootSwappedBeforeHandleForOwnMarkedDataFolderIsNotRecorded(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	old := applyBeforeRootHandle
@@ -105,7 +105,7 @@ func TestRound4_RootSwappedBeforeHandleForOwnMarkedDataFolderIsNotRecorded(t *te
 
 // A hat folder that existed before this run and already carries this installation's
 // marker keeps today's behaviour: nothing recorded, no error.
-func TestRound4_ExistingOwnMarkedFolderStaysIdempotent(t *testing.T) {
+func TestExistingOwnMarkedFolderStaysIdempotent(t *testing.T) {
 	home := tempHome(t)
 	root := filepath.Join(home, "profiles")
 	if _, err := EnsureManaged(root, applyHats, testOwner); err != nil {

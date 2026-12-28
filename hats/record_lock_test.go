@@ -47,8 +47,17 @@ func (e *env) childCmd(args ...string) *exec.Cmd {
 // processes starts every command line as a process at the same instant and returns
 // their exit codes and what they wrote to stderr.
 func (e *env) processes(cmds [][]string) (rcs []int, errs []string) {
+	rcs, errs, _ = e.timedProcesses(cmds)
+	return
+}
+
+// timedProcesses is processes that also returns how long each process ran, measured from
+// just before it was started until its end was seen; the time a process ran inside is never
+// longer than that.
+func (e *env) timedProcesses(cmds [][]string) (rcs []int, errs []string, durs []time.Duration) {
 	rcs = make([]int, len(cmds))
 	errs = make([]string, len(cmds))
+	durs = make([]time.Duration, len(cmds))
 	procs := make([]*exec.Cmd, len(cmds))
 	bufs := make([]*bytes.Buffer, len(cmds))
 	for i, c := range cmds {
@@ -58,6 +67,7 @@ func (e *env) processes(cmds [][]string) (rcs []int, errs []string) {
 	}
 	var wg sync.WaitGroup
 	for i := range procs {
+		start := time.Now()
 		if err := procs[i].Start(); err != nil {
 			e.t.Fatal(err)
 		}
@@ -65,6 +75,7 @@ func (e *env) processes(cmds [][]string) (rcs []int, errs []string) {
 		go func() {
 			defer wg.Done()
 			err := procs[i].Wait()
+			durs[i] = time.Since(start)
 			var ee *exec.ExitError
 			switch {
 			case err == nil:
@@ -92,8 +103,16 @@ func (e *env) addCmds(n int, prefix string) [][]string {
 	return cmds
 }
 
+// reporter is what the checks of a round report to: the test itself, or, in the control
+// that plants a loss, a recorder that keeps what they report.
+type reporter interface {
+	Helper()
+	Errorf(format string, args ...any)
+	Fatal(args ...any)
+}
+
 // provable runs apply and then prove and reports whether both exit 0.
-func (e *env) provable(t *testing.T, what string) bool {
+func (e *env) provable(t reporter, what string) bool {
 	t.Helper()
 	if rc, out, er := e.run("apply", "--config", e.cfgPath); rc != 0 {
 		t.Errorf("%s: apply rc=%d out=%q err=%q", what, rc, out, er)
@@ -137,7 +156,7 @@ func (e *env) allExitZero(t *testing.T, what string, rcs []int, errs []string) b
 
 // addsConfigured: the hat of every add that exited 0 is in the configuration, and at least
 // one add exited 0.
-func (e *env) addsConfigured(t *testing.T, what string, cmds [][]string, rcs []int) bool {
+func (e *env) addsConfigured(t reporter, what string, cmds [][]string, rcs []int) bool {
 	t.Helper()
 	b, err := os.ReadFile(e.cfgPath)
 	if err != nil {
@@ -168,46 +187,219 @@ func timedOut(stderr string) bool {
 		strings.Contains(stderr, "Another program is changing the configuration right now")
 }
 
-// parallelAdds starts width adds at once, n times. With tolerate set, an add that gave
-// up after its bounded wait (it says so) is not a failure: the width is larger than the
-// machine serves in the time allowed. What is never allowed is a silent loss: every add
-// that exited 0 is recorded, and one apply afterwards leaves an install that proves.
-func parallelAdds(t *testing.T, width, n int, tolerate bool) {
-	bad, gaveEditor, gaveRecord := 0, 0, 0
+// giveUps counts the adds of a round that gave up after their bounded wait, by lock.
+type giveUps struct{ editor, record int }
+
+// giveUpFloor is the shortest time an add may have run when it says it gave up after its
+// bounded wait for a lock. Both locks wait 30 seconds (hatsconfig.InstallRecordLockWait,
+// and the editor's lock in hatsedit, which this package cannot read), and the wait runs
+// inside the process, so a real give-up ran at least 30 seconds by the parent's clock. The
+// margin of a tenth only guards the measurement; an add that gives up without waiting
+// (a lock that stops waiting) ends in milliseconds and is far below it.
+func giveUpFloor() time.Duration { return hatsconfig.InstallRecordLockWait * 9 / 10 }
+
+// checkAdds judges one round of parallel adds. An add that exits 1, says that it gave up
+// after its bounded wait for a lock, and ran at least giveUpFloor is not a failure: how
+// many adds a machine serves in the 30 seconds allowed depends on its load, and the add
+// said what happened. A give-up that came sooner is a failure: the lock did not wait.
+// What is never allowed is a silent loss: every add that exited 0 is in the configuration,
+// every other exit is a failure, at least one add exited 0, and one apply afterwards
+// leaves an install that proves.
+func (e *env) checkAdds(t reporter, what string, cmds [][]string, rcs []int, errs []string, durs []time.Duration, g *giveUps) bool {
+	t.Helper()
+	ok := e.addsConfigured(t, what, cmds, rcs)
+	for i, rc := range rcs {
+		switch {
+		case rc == 0:
+		case rc == 1 && timedOut(errs[i]) && durs[i] < giveUpFloor():
+			t.Errorf("%s: command %d gave up after %v, sooner than the bounded wait allows (at least %v): %s", what, i, durs[i].Round(time.Millisecond), giveUpFloor(), strings.TrimSpace(errs[i]))
+			ok = false
+		case rc == 1 && timedOut(errs[i]):
+			if strings.Contains(errs[i], "install record") {
+				g.record++ // saved its hat; the folder is made by the apply that follows
+			} else {
+				g.editor++ // never saved its hat
+			}
+		default:
+			t.Errorf("%s: command %d exited %d: %s", what, i, rc, strings.TrimSpace(errs[i]))
+			ok = false
+		}
+	}
+	return e.provable(t, what) && ok
+}
+
+// parallelAdds starts width adds at once, n times, and judges each round with checkAdds.
+func parallelAdds(t *testing.T, width, n int) {
+	bad := 0
+	var g giveUps
 	for r := 0; r < n; r++ {
 		e := proveEnv(t)
 		what := fmt.Sprintf("round %d", r)
 		cmds := e.addCmds(width, "p")
-		rcs, errs := e.processes(cmds)
-		ok := e.addsConfigured(t, what, cmds, rcs)
-		for i, rc := range rcs {
-			switch {
-			case rc == 0:
-			case tolerate && timedOut(errs[i]):
-				if strings.Contains(errs[i], "install record") {
-					gaveRecord++ // saved its hat; the folder is made by the apply that follows
-				} else {
-					gaveEditor++ // never saved its hat
-				}
-			default:
-				t.Errorf("%s: command %d exited %d: %s", what, i, rc, strings.TrimSpace(errs[i]))
-				ok = false
-			}
-		}
-		ok = e.provable(t, what) && ok
-		if !ok {
+		rcs, errs, durs := e.timedProcesses(cmds)
+		if !e.checkAdds(t, what, cmds, rcs, errs, durs, &g) {
 			bad++
 		}
 	}
-	t.Logf("%d rounds of %d parallel adds (processes); rounds that failed: %d; adds that gave up on the editor's lock (hat not saved): %d; on the record lock (hat saved, folder made by the apply after): %d", n, width, bad, gaveEditor, gaveRecord)
+	t.Logf("%d rounds of %d parallel adds (processes); rounds that failed: %d; adds that gave up on the editor's lock (hat not saved): %d; on the record lock (hat saved, folder made by the apply after): %d", n, width, bad, g.editor, g.record)
 }
 
-func TestParallelAddsLeaveAProvableInstall(t *testing.T) { parallelAdds(t, 20, rounds(3), false) }
+// Twenty at once. On a loaded machine (load averages in the hundreds) the last of twenty
+// can wait longer than the 30 seconds allowed, and gives up saying so; that is not a loss.
+func TestParallelAddsLeaveAProvableInstall(t *testing.T) { parallelAdds(t, 20, rounds(3)) }
 
 // A wider case. Sixty applies in a row take longer than
 // the bounded wait on a loaded machine; a command that gives up says so and is not a loss.
 func TestParallel60AddsLeaveAProvableInstall(t *testing.T) {
-	parallelAdds(t, 60, max(1, rounds(3)/10), true)
+	parallelAdds(t, 60, max(1, rounds(3)/10))
+}
+
+// recorder keeps what the checks report, so that the control can see they fail; a fault
+// of the test environment itself still stops the test.
+type recorder struct {
+	t    *testing.T
+	errs []string
+}
+
+func (r *recorder) Helper()                   { r.t.Helper() }
+func (r *recorder) Errorf(f string, a ...any) { r.errs = append(r.errs, fmt.Sprintf(f, a...)) }
+func (r *recorder) Fatal(a ...any)            { r.t.Helper(); r.t.Fatal(a...) }
+func (r *recorder) failed(substr string) bool {
+	for _, m := range r.errs {
+		if strings.Contains(m, substr) {
+			return true
+		}
+	}
+	return false
+}
+
+// The control for checkAdds: it passes a round as it ran, and fails the same round with
+// a loss planted in it: a hat whose add exited 0 taken out of the configuration, a hat's
+// entries taken out of the install record, an add that exited 1 with another message, an
+// add that exited 2 with the give-up message, every add giving up, and an add that gave
+// up at once instead of after the bounded wait. A give-up after the full wait passes.
+func TestCheckAddsCatchesAPlantedLoss(t *testing.T) {
+	var durs []time.Duration
+	round := func() (*env, [][]string, []int, []string, int) {
+		e := proveEnv(t)
+		cmds := e.addCmds(4, "c")
+		var rcs []int
+		var errs []string
+		rcs, errs, durs = e.timedProcesses(cmds)
+		for i, rc := range rcs {
+			if rc == 0 {
+				return e, cmds, rcs, errs, i
+			}
+		}
+		t.Fatalf("no add exited 0: %v %q", rcs, errs)
+		return nil, nil, nil, nil, 0
+	}
+	judge := func(e *env, cmds [][]string, rcs []int, errs []string) *recorder {
+		r := &recorder{t: t}
+		var g giveUps
+		ok := e.checkAdds(r, "control", cmds, rcs, errs, durs, &g)
+		if ok != (len(r.errs) == 0) {
+			t.Fatalf("checkAdds returned %v and reported %q", ok, r.errs)
+		}
+		return r
+	}
+
+	e, cmds, rcs, errs, i := round()
+	if r := judge(e, cmds, rcs, errs); len(r.errs) != 0 {
+		t.Fatalf("the round as it ran: %q", r.errs)
+	}
+	clone := func() ([]int, []string) { return append([]int{}, rcs...), append([]string{}, errs...) }
+	measured := durs
+	const giveUpText = "blackbird hats add: Another program is changing the configuration right now. Try again in a moment.\n"
+	recordText := "blackbird hats add: the hat is in the configuration, but its folder could not be prepared: another blackbird hats command is changing the install record; try again in a moment; nothing was written\n"
+	// rcs[i] gave up, on either lock, and ran for d.
+	gaveUp := func(text string, d time.Duration) ([]int, []string) {
+		rc2, er2 := clone()
+		rc2[i], er2[i] = 1, text
+		durs = append([]time.Duration{}, measured...)
+		durs[i] = d
+		return rc2, er2
+	}
+	for _, text := range []string{giveUpText, recordText} {
+		rc2, er2 := gaveUp(text, hatsconfig.InstallRecordLockWait)
+		if r := judge(e, cmds, rc2, er2); len(r.errs) != 0 {
+			t.Errorf("a give-up after the full wait was a failure: %q", r.errs)
+		}
+		rc2, er2 = gaveUp(text, 50*time.Millisecond)
+		if r := judge(e, cmds, rc2, er2); !r.failed("gave up after 50ms, sooner than the bounded wait allows") {
+			t.Errorf("a give-up after 50ms was not a failure: %q", r.errs)
+		}
+		rc2, er2 = gaveUp(text, giveUpFloor()-time.Millisecond)
+		if r := judge(e, cmds, rc2, er2); !r.failed("sooner than the bounded wait allows") {
+			t.Errorf("a give-up just under the floor was not a failure: %q", r.errs)
+		}
+	}
+	durs = measured
+
+	rc2, er2 := clone()
+	rc2[i], er2[i] = 1, "blackbird hats add: something else went wrong\n"
+	if r := judge(e, cmds, rc2, er2); !r.failed("exited 1: blackbird hats add: something else") {
+		t.Errorf("an add that exited 1 with another message was not a failure: %q", r.errs)
+	}
+	rc2, er2 = clone()
+	rc2[i], er2[i] = 2, "blackbird hats add: Another program is changing the configuration right now. Try again in a moment.\n"
+	if r := judge(e, cmds, rc2, er2); !r.failed("exited 2") {
+		t.Errorf("an add that exited 2 with the give-up message was not a failure: %q", r.errs)
+	}
+	rc2, er2 = clone()
+	durs = make([]time.Duration, len(rc2))
+	for k := range rc2 {
+		rc2[k], er2[k], durs[k] = 1, giveUpText, hatsconfig.InstallRecordLockWait
+	}
+	if r := judge(e, cmds, rc2, er2); !r.failed("no add exited 0") {
+		t.Errorf("a round in which every add gave up was not a failure: %q", r.errs)
+	}
+	durs = measured
+
+	// A hat whose add exited 0 is not in the configuration.
+	e, cmds, rcs, errs, i = round()
+	name := cmds[i][3]
+	b, err := os.ReadFile(e.cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := "  - name: " + name + "\n    class: durable\n"
+	if !strings.Contains(string(b), entry) {
+		t.Fatalf("the configuration has no entry %q:\n%s", entry, b)
+	}
+	if err := os.WriteFile(e.cfgPath, []byte(strings.Replace(string(b), entry, "", 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if r := judge(e, cmds, rcs, errs); !r.failed("add of " + name + " exited 0 and the hat is not in the configuration") {
+		t.Errorf("a hat taken out of the configuration was not a failure: %q", r.errs)
+	}
+
+	// A hat's folder and marker are not in the install record.
+	e, cmds, rcs, errs, i = round()
+	name = cmds[i][3]
+	rec, err := hatsconfig.LoadInstallRecord(e.recPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	drop := func(l []string) (out []string) {
+		for _, p := range l {
+			if !strings.Contains(p, "hat-"+name) {
+				out = append(out, p)
+			}
+		}
+		return out
+	}
+	f, m := drop(rec.Folders), drop(rec.Markers)
+	if len(f) == len(rec.Folders) || len(m) == len(rec.Markers) {
+		t.Fatalf("the record does not list hat %s: %v %v", name, rec.Folders, rec.Markers)
+	}
+	rec.Folders, rec.Markers = f, m
+	if err := hatsconfig.WriteInstallRecord(e.recPath(), rec); err != nil {
+		t.Fatal(err)
+	}
+	if r := judge(e, cmds, rcs, errs); !r.failed("does not list what is on disk") {
+		t.Errorf("a hat taken out of the install record was not a failure: %q", r.errs)
+	}
 }
 
 // The same with the lock held by a process that is killed in the middle: the adds wait

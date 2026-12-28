@@ -14,7 +14,7 @@ func runIt(args ...string) (int, string, string) {
 
 func TestHatsWordPassesTheRestToHats(t *testing.T) {
 	code, out, _ := runIt("hats", "version")
-	if code != 0 || out != "blackbird hats 0.1.0\n" {
+	if code != 0 || out != "blackbird hats 0.2.0\n" {
 		t.Fatalf("blackbird hats version: code %d out %q", code, out)
 	}
 }

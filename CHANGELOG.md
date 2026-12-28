@@ -6,6 +6,63 @@ note. From 1.0 a breaking change to the configuration schema or the command line
 
 0.1.0 is the first release, so it has no breaking, changed or fixed entries: it lists what the release contains.
 
+## [0.2.0] - 2026-12-28
+
+### Added
+- The hats page says which hat it was started for: a line "Started for:" with that hat's label, name and colour, above
+  the buttons of both views. `blackbird hats home` sets it when it starts the page, and nothing the page sends can
+  change it. The page's one-time ticket is bound to that hat: presented for another hat, it is refused.
+- `blackbird hats update` updates a program that `./install.sh` installed, from the latest release on GitHub. It runs
+  the update script that `./install.sh` now puts next to the program (`blackbird-update.sh`); the script contacts
+  GitHub, the program does not. It refuses a release that GitHub does not mark immutable and an archive whose SHA-256
+  does not match GitHub's digest, runs the release's own `./install.sh`, keeps the old program as `blackbird.previous`,
+  and runs `blackbird hats prove`, putting the old program back if prove fails. It was run in tests against a stand-in
+  release page, not against the real one. A Homebrew install is told to use `brew upgrade`. It refuses to run as root.
+- `./install.sh` writes an install marker next to the program, `blackbird.install-route`, holding the route and the
+  SHA-256 of the program it installed, and installs the update script. `--uninstall` removes both. A program installed
+  by 0.1.0 has neither and is updated by hand once.
+
+### Known limits
+- Pressing through macOS accessibility: the test checks that press "Open" that way do not pass. This version does
+  not claim a fix. VoiceOver was not tried.
+- The upgrade from 0.1.0 is not tested in this release.
+
+### Changed
+- A launch flag that has the same name (the text before any `=`) as one before it is still not passed, and which one
+  counts is unchanged: the first one, the general `browser.launch_flags` before a hat's own. `plan`, `prove` and
+  `launch` now print a warning for each dropped flag, naming it and the list it was in. A file that repeats a flag is
+  not refused.
+- `init` refuses to run as root, as the other commands that write in your home do.
+- `launch` looks for the browser before it empties a throwaway hat. With no browser found it stops, and the hat's
+  folder is left as it was.
+- `remove` works on a throwaway hat. It deletes the data the hat's last session left (which otherwise stays on disk
+  until the hat is opened again), with the checks a durable hat gets: this installation's marker, no running browser,
+  the typed name or `--yes`, and `--dry-run`. A throwaway folder that holds only its marker is reported as nothing to
+  remove. Before, `remove` refused a throwaway hat and said there was nothing to remove while its data was on disk.
+
+### Fixed
+- `remove` refused a hat whose folder held a lock file left by a browser that crashed, even when the process the lock
+  names was gone. It now judges the lock as `launch` does: a lock refuses when it names a running process or cannot be
+  read, and also, for `remove`, when it names another computer. A running browser that the process table shows using
+  the folder still refuses.
+- Two commands started together on a Mac with no profiles root (two `launch`, or a `launch` and an `apply`): the one
+  that found the root and its marker already made by the other refused with "file exists". It now checks that marker
+  like any other and goes on. When a `launch` wrote the marker into the folder an `apply` had just made, the apply
+  now goes on too and exits 0: it keeps that folder and leaves it out of the install record, as if the launch had
+  made it. As after a `launch` run before `apply`, `prove` then fails the `install-record` check naming the root's
+  marker, and `uninstall` leaves the root; a second `apply` gave the same result before this change.
+- Two `launch` runs started together on a Mac with no profiles root: rarely, one refused with `managed root ... is a
+  dangling symbolic link` although no link existed; the other launch had just made the folder. The root check now
+  judges what it finds at the name as if it had been there from the start, and reports a dangling link only for a
+  symbolic link that still leads nowhere. A dangling link, a link to a protected folder, a protected folder or a
+  nested root is refused as before. A symbolic link to an ordinary folder that appears at that moment is now accepted,
+  as the same link there from the start always was (before, it was refused as a dangling link). Something that keeps
+  appearing and vanishing at the root while it is checked is refused with `kept changing while it was checked`, and
+  nothing is made or recorded.
+- Documentation: the README, the quickstart and the guide now show how to get a copy of the source (clone
+  the repository with `git`, then `cd` into its folder), marked Planned because no run has used that block as
+  written, and say that `git` comes with the Xcode Command Line Tools.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

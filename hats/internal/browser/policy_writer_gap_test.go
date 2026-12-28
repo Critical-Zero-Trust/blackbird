@@ -46,7 +46,7 @@ func entries(t *testing.T, dir string) []string {
 // A file that appears at the empty policy path after the last check and before
 // the placement is never replaced by hats' install: refused, the file untouched
 // (content, mode, times, inode), no temporary file left, no flag set. 300 runs.
-func TestWC2R2_InstallOwnedRefusesAnEntryThatAppearsInTheGap(t *testing.T) {
+func TestPolicyWriter_InstallOwnedRefusesAnEntryThatAppearsInTheGap(t *testing.T) {
 	for i := 0; i < 300; i++ {
 		path, _ := policySeams(t, 0)
 		t.Cleanup(func() { policyBeforePlace = func() {} })
@@ -78,7 +78,7 @@ func TestWC2R2_InstallOwnedRefusesAnEntryThatAppearsInTheGap(t *testing.T) {
 
 // Stated: the replace mode (ReplaceOwned) always replaces, so an entry that
 // fills an empty path in the gap is replaced by the new file, and installed.
-func TestWC2R2_ReplaceOwnedReplacesAnEntryThatAppearsInTheGap(t *testing.T) {
+func TestPolicyWriter_ReplaceOwnedReplacesAnEntryThatAppearsInTheGap(t *testing.T) {
 	path, _ := policySeams(t, 0)
 	policyBeforePlace = func() { plantForeign(t, path) }
 	t.Cleanup(func() { policyBeforePlace = func() {} })
@@ -92,7 +92,7 @@ func TestWC2R2_ReplaceOwnedReplacesAnEntryThatAppearsInTheGap(t *testing.T) {
 
 // Control: with nothing in the gap, the exclusive placement installs, leaves one
 // entry in the folder and sets the flag on the written file.
-func TestWC2R2_InstallOwnedStillInstallsAnEmptyPath(t *testing.T) {
+func TestPolicyWriter_InstallOwnedStillInstallsAnEmptyPath(t *testing.T) {
 	path, _ := policySeams(t, 0)
 	if _, err := InstallOwned(Config{}, []byte(bodyPlist), "hats:abc"); err != nil {
 		t.Fatal(err)
@@ -115,7 +115,7 @@ func TestWC2R2_InstallOwnedStillInstallsAnEmptyPath(t *testing.T) {
 // The exclusive call follows no link at either name. A link at the policy path (to a
 // file, or dangling) is EEXIST and its target is untouched; a link at the temporary
 // name is linked itself, never its target.
-func TestWC2R2_LinkExclusiveFollowsNoLink(t *testing.T) {
+func TestPolicyWriter_LinkExclusiveFollowsNoLink(t *testing.T) {
 	dir := t.TempDir()
 	out := t.TempDir()
 	victim := filepath.Join(out, "victim")
@@ -176,7 +176,7 @@ func mustStat(t *testing.T, p string) *syscall.Stat_t {
 // The temporary name is swapped for a link after the identity check. What is
 // then at the policy path is not the written file: the install is not reported, no flag
 // is set on anything, the victim is unchanged, and the text says what happened.
-func TestWC2R2_TempNameSwappedAfterTheIdentityCheck(t *testing.T) {
+func TestPolicyWriter_TempNameSwappedAfterTheIdentityCheck(t *testing.T) {
 	path, _ := policySeams(t, 0)
 	victim := filepath.Join(t.TempDir(), "victim")
 	_ = os.WriteFile(victim, []byte("VICTIM"), 0o600)
@@ -209,7 +209,7 @@ func TestWC2R2_TempNameSwappedAfterTheIdentityCheck(t *testing.T) {
 
 // A binary property list is not compared; key names come only from key
 // elements, not from comments or CDATA.
-func TestWC2R2_DifferenceBinaryAndNoise(t *testing.T) {
+func TestPolicyWriter_DifferenceBinaryAndNoise(t *testing.T) {
 	next := []byte(bodyPlist)
 	bin := append([]byte("bplist00"), 0, 1, 2, 3, 'A')
 	got := PolicyDifference(bin, true, next)

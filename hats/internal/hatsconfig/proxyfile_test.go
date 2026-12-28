@@ -355,7 +355,7 @@ func TestProxyFile_ParseIsStrictUnderProxy(t *testing.T) {
 func TestProxyFile_StarterAndPlainFilesUnchanged(t *testing.T) {
 	// The starter's comments name the command to run (`blackbird hats init`, the only
 	// command that prints it). Change the hash only when the starter text is meant to change.
-	if got := fmt.Sprintf("%x", sha256.Sum256([]byte(Starter(testID)))); got != "8bc73e3103345328b43e38f713af54936a81a34d9b3af7647ce1583ec889d2b9" {
+	if got := fmt.Sprintf("%x", sha256.Sum256([]byte(Starter(testID)))); got != "ac80c28f1f152a50c209f2252bbbd29ea630d7ea06762da4641a46093bc9acfb" {
 		t.Fatalf("starter text changed: %s", got)
 	}
 	f := valid()

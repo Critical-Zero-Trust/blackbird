@@ -431,7 +431,7 @@ func TestHomeRefusals(t *testing.T) {
 
 	// A throwaway hat is refused, by name.
 	rc, _, er := e.run("home", "tmp", "--config", e.cfgPath)
-	if rc != 1 || !strings.Contains(er, "throwaway") {
+	if rc != 1 || !strings.Contains(er, "is a throwaway hat: its data is deleted at every launch, so the hats page is never opened in it. Name a durable hat") {
 		t.Errorf("home tmp rc=%d %q", rc, er)
 	}
 	// An unknown hat is refused.

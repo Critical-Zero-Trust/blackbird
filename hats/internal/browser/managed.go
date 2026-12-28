@@ -525,6 +525,17 @@ func ValidateManagedRoot(root, home string) error {
 	return validateManagedRoot(root, managedHomes(home))
 }
 
+// rootCheckSeam is a test seam (nil in production): it runs in the root check when nothing
+// was found at the name, on every pass of the look again (pass 0, 1, 2), at stage
+// rootCheckBeforeLook (just before the name itself is looked at) and at stage
+// rootCheckSawSomething (something was at the name, just before it is resolved again).
+var rootCheckSeam func(path string, pass, stage int)
+
+const (
+	rootCheckBeforeLook = iota
+	rootCheckSawSomething
+)
+
 func validateManagedRoot(root string, homes []string) error {
 	if root == "" || !filepath.IsAbs(root) {
 		return errors.New("managed root must be an absolute path")
@@ -539,10 +550,28 @@ func validateManagedRoot(root string, homes []string) error {
 		return errors.New("managed root is too shallow to be a dedicated directory")
 	}
 	rr, exists, err := resolveLoose(c)
-	if err == nil && !exists {
-		// Something that is not a link is at the name now: it was created meanwhile. Look again.
-		if li, lerr := os.Lstat(c); lerr == nil && li.Mode()&fs.ModeSymlink == 0 {
-			rr, exists, err = resolveLoose(c)
+	// Nothing was found at the name. Look at the name itself: something may have been made
+	// there meanwhile (another command's mkdir of the same root), and it is then judged as
+	// if it had been there from the start. Only a symbolic link that still resolves to
+	// nothing is a dangling link.
+	for tries := 0; err == nil && !exists; tries++ {
+		if rootCheckSeam != nil {
+			rootCheckSeam(c, tries, rootCheckBeforeLook)
+		}
+		if _, lerr := os.Lstat(c); lerr != nil {
+			break // nothing at the name: an absent root, checked by path below
+		}
+		if rootCheckSeam != nil {
+			rootCheckSeam(c, tries, rootCheckSawSomething)
+		}
+		if rr, exists, err = resolveLoose(c); err != nil || exists {
+			break
+		}
+		if li, lerr := os.Lstat(c); lerr == nil && li.Mode()&fs.ModeSymlink != 0 {
+			return fmt.Errorf("managed root %q is a dangling symbolic link", root)
+		}
+		if tries == 2 {
+			return fmt.Errorf("managed root %q kept changing while it was checked", root)
 		}
 	}
 	if err != nil {
@@ -557,8 +586,6 @@ func validateManagedRoot(root string, homes []string) error {
 		if p := rootInfoProblem(fi, rr, homes); p != "" {
 			return fmt.Errorf("managed root %q %s", root, p)
 		}
-	} else if _, err := os.Lstat(c); err == nil {
-		return fmt.Errorf("managed root %q is a dangling symbolic link", root)
 	}
 	if p := protectedProblem(rr, fi, homes); p != "" {
 		return fmt.Errorf("managed root %q %s", root, p)
@@ -1153,6 +1180,15 @@ func ProfileOwnership(root, hat, class string, own Owner) (string, error) {
 	return st, nil
 }
 
+// rootMarkerExistRefuses is a test seam (false in production). Set to true it brings back
+// the 0.1 behaviour, where a root marker that another command made between the check and
+// the create was a refusal; the race test uses it as its control.
+var rootMarkerExistRefuses = false
+
+// beforeRootMarkerCreate is a test seam (nil in production): it runs in openManagedRoot
+// after the root was checked and before its marker is created.
+var beforeRootMarkerCreate func()
+
 // openManagedRoot validates root by identity and ownership and returns a handle on
 // it. With create, an absent or empty root is created/adopted and given its marker.
 func openManagedRoot(root string, homes []string, create bool, own Owner) (*managedRoot, error) {
@@ -1198,8 +1234,17 @@ func openManagedRoot(root string, homes []string, create bool, own Owner) (*mana
 		return nil, fmt.Errorf("profiles root %q %s", root, p)
 	}
 	if st != RootMarked {
+		if beforeRootMarkerCreate != nil {
+			beforeRootMarkerCreate()
+		}
 		if err := writeMarker(rh, RootMarkerName, marker{Kind: "root"}, own); err != nil {
-			return nil, fmt.Errorf("write root marker: %w", err)
+			// Another command of this tool can create the root and its marker between the
+			// check above and this create (two launches, or a launch and an apply, started
+			// together on a Mac with no profiles root). The marker that is there is then
+			// judged like any other below: it must be this installation's root marker.
+			if !errors.Is(err, fs.ErrExist) || rootMarkerExistRefuses {
+				return nil, fmt.Errorf("write root marker: %w", err)
+			}
 		}
 	}
 	m, err := readMarker(rh, RootMarkerName, own)

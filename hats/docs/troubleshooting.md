@@ -27,7 +27,7 @@ The configuration could not be loaded or is not valid. The line carries the path
 ### install-record FAIL
 
 - `there is no install record at <path> (blackbird hats apply writes it)`: run `blackbird hats apply`. Before `apply`, `prove` exits 1 because of this line; it does not mark any other check as depending on the record.
-- `... does not list what is on disk and is this installation's; uninstall will not remove it`: something on disk carries this installation's marker but is not in the record. This happens when `launch` created the folders before `apply` ran, and after recovering from a lost configuration (see [Upgrade and uninstall](upgrade-and-uninstall.md)), where it cannot be cleared. `uninstall` removes only what the record lists.
+- `... does not list what is on disk and is this installation's; uninstall will not remove it`: something on disk carries this installation's marker but is not in the record. This happens when `launch` created the folders before `apply` ran (or marked the profiles root while the first `apply` was making it), and after recovering from a lost configuration (see [Upgrade and uninstall](upgrade-and-uninstall.md)), where it cannot be cleared. `uninstall` removes only what the record lists.
 - `a folder in the profiles root has the name of a declared or recorded hat folder except for letters' case`: hats makes no such name (the check also catches the Kelvin sign, the long s, sharp s for `ss`, the f-ligatures and capitals in the `hat-` prefix). Rename or move that folder.
 - `cannot tell whether these folders in the profiles root are this installation's ... is a named pipe, not a regular file; it was not opened` (a device, link or folder likewise): an undeclared folder holds something named like a hats marker that is not a file. `prove` reports `not checked` and exits 1. Remove or move that entry.
 - `... cannot be used: ...`: the record belongs to another installation, or to another root. Remove the record only if you know it is stale.
@@ -91,7 +91,7 @@ The configuration could not be loaded or is not valid. The line carries the path
 
 ### refusing to run as root
 
-`blackbird hats launch: refusing to run as root`, and the same message from `plan`, `status`, `apply`, `uninstall`, `remove`, `setup`, `add`, `edit`, `home` and `start-page` with a value. Run them as your own user. Only `blackbird hats policy install` and `blackbird hats policy remove` need root.
+`blackbird hats launch: refusing to run as root`, and the same message from `plan`, `status`, `apply`, `uninstall`, `remove`, `setup`, `add`, `edit`, `home`, `update` and `start-page` with a value. Run them as your own user. Only `blackbird hats policy install` and `blackbird hats policy remove` need root.
 
 ### launch: a throwaway profile that will not be deleted
 

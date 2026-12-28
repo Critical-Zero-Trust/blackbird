@@ -591,7 +591,7 @@ func TestProveNamesLinksAboveTheRootAndAtTheConfiguration(t *testing.T) {
 
 // ---- more conditions ----
 
-func TestProveRound1Conditions(t *testing.T) {
+func TestProveMoreConditions(t *testing.T) {
 	t.Run("an empty root with no marker (a kill between the marker's removal and the folder's)", func(t *testing.T) {
 		e := proveEnv(t)
 		entries, _ := os.ReadDir(e.root)

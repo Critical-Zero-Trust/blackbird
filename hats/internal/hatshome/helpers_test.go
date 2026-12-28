@@ -305,6 +305,7 @@ func newEnv(t *testing.T, mod ...func(*Options)) *env {
 		Listeners: []net.Listener{newStubListener(testPort), newStubListener6(testPort)},
 		Name:      testName,
 		Ticket:    tk,
+		Hat:       "work",
 		Backend:   e.b,
 		Clock:     e.clock,
 		Log: func(m string) {

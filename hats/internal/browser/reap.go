@@ -1,12 +1,12 @@
 package browser
 
-// reap.go — throwaway reaper. Closes the "throwaway data sits on disk between
-// the prior session and the next browser launch" gap by proactively purging
-// idle throwaway profile dirs:
-//   - at login / after a reboot (LaunchAgent RunAtLoad) → nothing is running yet, so
-//     every throwaway profile is wiped before it can be reopened;
-//   - periodically (StartInterval) → a throwaway profile is purged within one interval
-//     of its Chrome being closed (wipe-on-close).
+// reap.go — throwaway reaper. ReapThrowaway purges idle throwaway profile
+// folders, so throwaway data does not wait on disk for the next launch.
+//
+// This package installs no scheduled job, and `blackbird hats` does not call
+// ReapThrowaway: hats empties a throwaway hat's folder when that hat is next
+// launched. A host program that wants the folders purged at login or on a timer
+// calls ReapThrowaway from a job of its own.
 //
 // SAFETY: a throwaway dir is purged ONLY when (a) it is safeToPurge (under the managed
 // legacy profile folder, Names.LegacyFolder — the same guard launch uses) AND (b) no running Chrome holds it

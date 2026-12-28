@@ -383,6 +383,52 @@ function loadPage(srv, hash, storage, mutateState) {
   await srv.say('stop');
   }
 
+  if (SCENARIO === 'pagehat') {
+  // The server was started for the hat "work" (page_node_test.go).
+  pg = loadPage(srv, '#' + srv.ticket);
+  check('landing renders', await until(() => pg.byId('hat-buttons').children.length === 6));
+  const ph = pg.byId('page-hat');
+  const want = 'Started for: Work (work)';
+  check('the landing view names the hat the page was started for', ph.hidden === false && ph.textContent === want && pg.byId('view-hats').hidden === false, ph.textContent);
+  check('control: that text is not another hat\'s', ph.textContent !== 'Started for: Personal (personal)');
+  const disc = ph.children[0];
+  check('with the hat colour, through the CSSOM, the disc hidden from screen readers', disc.className === 'disc' && disc.style.props['--hat'] === '#1f7a3a' && disc.attrs['aria-hidden'] === 'true', disc.style.props);
+  check('the hat is real text, not only a colour', ph.children[1].tagName === 'SPAN' && ph.children[1].textContent === want);
+  await pg.byId('tab-manage').click();
+  check('the Configuration view shows it too', pg.byId('view-manage').hidden === false && pg.byId('view-hats').hidden === true && ph.hidden === false && ph.textContent === want, ph.textContent);
+  // Requests that name another hat do not change it.
+  await pg.byId('tab-hats').click();
+  await pg.byId('hat-buttons').children[1].children[0].click();
+  check('opening another hat from the page', await until(() => pg.text('status').includes('Personal is opening')), pg.text('status'));
+  await pg.byId('tab-manage').click();
+  pg.byId('default-select').value = 'personal';
+  await pg.byId('default-form').dispatch('submit');
+  check('setting another default hat', await until(() => pg.text('status').includes('Default hat set to personal')), pg.text('status'));
+  check('neither changes the hat the page was started for', pg.byId('page-hat').textContent === want, pg.byId('page-hat').textContent);
+  // Its own label, changed here, is shown; the name stays.
+  await pg.byId('edit-btn-work').click();
+  pg.byId('edit-label-work').value = 'Work two';
+  await pg.byId('edit-label-work').dispatch('input');
+  await pg.byId('edit-panel-work').dispatch('submit');
+  check('a new label for that hat is shown with its name', await until(() => pg.byId('page-hat').textContent === 'Started for: Work two (work)'), pg.byId('page-hat').textContent);
+  const st = pg.sandbox.store;
+  // Markup in a label and a colour that is not one arrive as text and no colour.
+  const pgX = loadPage(srv, '', st, (d) => { d.page_hat = { name: 'xss', label: '<img src=x onerror=alert(1)>', color: 'red;background:url(x)', listed: true }; return d; });
+  await until(() => pgX.byId('hat-buttons').children.length === 6);
+  const phX = pgX.byId('page-hat');
+  check('a label with markup is plain text', phX.textContent === 'Started for: <img src=x onerror=alert(1)> (xss)' && phX.all((n) => n.tagName === 'IMG').length === 0, phX.textContent);
+  check('a colour that is not one is not set', phX.children[0].style.props['--hat'] === undefined, phX.children[0].style.props);
+  // A hat the configuration no longer lists is named, and said to be so.
+  const pgG = loadPage(srv, '', st, (d) => { d.page_hat = { name: 'gone', label: '', color: '', listed: false }; return d; });
+  await until(() => pgG.byId('hat-buttons').children.length === 6);
+  check('a hat no longer listed is named by its name', pgG.byId('page-hat').textContent === 'Started for: gone, a hat the configuration no longer lists', pgG.byId('page-hat').textContent);
+  // Control: with no page hat in the state the line is hidden, so the visible check above can fail.
+  const pgN = loadPage(srv, '', st, (d) => { delete d.page_hat; return d; });
+  await until(() => pgN.byId('hat-buttons').children.length === 6);
+  check('control: no page hat from the server, no line', pgN.byId('page-hat').hidden === true && pgN.byId('page-hat').textContent === '', pgN.byId('page-hat').textContent);
+  await srv.say('stop');
+  }
+
   console.log(failures ? failures + ' FAILED' : 'ALL OK');
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
