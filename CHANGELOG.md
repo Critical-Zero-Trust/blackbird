@@ -17,7 +17,7 @@ note. From 1.0 a breaking change to the configuration schema or the command line
   GitHub, the program does not. It refuses a release that GitHub does not mark immutable and an archive whose SHA-256
   does not match GitHub's digest, runs the release's own `./install.sh`, keeps the old program as `blackbird.previous`,
   and runs `blackbird hats prove`, putting the old program back if prove fails. It was run in tests against a stand-in
-  release page, not against the real one. A Homebrew install is told to use `brew upgrade`. It refuses to run as root.
+  release page before the release, not against the real one. A Homebrew install is told to use `brew upgrade`. It refuses to run as root.
 - `./install.sh` writes an install marker next to the program, `blackbird.install-route`, holding the route and the
   SHA-256 of the program it installed, and installs the update script. `--uninstall` removes both. A program installed
   by 0.1.0 has neither and is updated by hand once.

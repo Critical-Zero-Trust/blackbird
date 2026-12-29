@@ -10,8 +10,8 @@
 class Blackbird < Formula
   desc "Separate browser identities (hats) for Chrome on macOS"
   homepage "https://github.com/Critical-Zero-Trust/blackbird"
-  url "@RELEASE_URL@/@TAG@/blAckbIrd_hats-@TAG@.tar.gz"
-  sha256 "@SHA256@"
+  url "https://github.com/Critical-Zero-Trust/blackbird/releases/download/v0.2.0/blAckbIrd_hats-v0.2.0.tar.gz"
+  sha256 "6ff68064d6c8f2c8408e061067c5e275bf35c4f07d3ed6810d475dcb4c97b8f0"
   license "Apache-2.0"
 
   depends_on macos: :ventura

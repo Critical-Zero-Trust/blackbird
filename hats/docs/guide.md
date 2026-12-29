@@ -4,9 +4,9 @@
 
 hats gives each of your Chrome identities its own profile folder, its own color and its own launcher. Work, personal and untrusted browsing stop sharing cookies, logins and history.
 
-> **Released as source (v0.2.0) on 2026-12-28.** The GitHub release with the archive, and the Homebrew recipe's address, follow; until then those routes are marked **Planned.** A step marked **Works today.** runs from a copy of this source.
+> **Released as source (v0.2.0) on 2026-12-28.** The GitHub release holds the source archive, and the Homebrew recipe in `Formula/` names it. Homebrew has not installed from this repository's address, so that route is marked **Planned.** A step marked **Works today.** runs from a copy of this source or from the release archive.
 >
-> Every command block in this guide carries one of two labels. **Works today.** means the step is built and was run as written, by a test or a scripted run; a line that only calls a standard macOS or Homebrew tool to look at your Mac or to get Go (such as `sw_vers`, `df`, `pgrep` or `brew install go`) also carries it. **Planned.** means it is not built, or it has not been run as written here; it is a label, not a promise that the step will be built. The Homebrew steps were run in tests from a local recipe and a local archive, not from the repository's address, so they stay marked Planned; [What has been tested](#what-has-been-tested) says what was run. Nothing else marked Planned has been run. A word in angle brackets, such as `<tag>`, stands for a value that you choose or that the program prints: replace it, angle brackets included. In the licence, the security contact and the maintenance table, an angle-bracket word marks a value that is added at release.
+> Every command block in this guide carries one of two labels. **Works today.** means the step is built and was run as written, by a test or a scripted run; a line that only calls a standard macOS or Homebrew tool to look at your Mac or to get Go (such as `sw_vers`, `df`, `pgrep` or `brew install go`) also carries it. **Planned.** means it is not built, or it has not been run as written here; it is a label, not a promise that the step will be built. There is one exception in this release: a block that names this repository or its release keeps the **Planned.** label even where a scripted run has used it, as does a step that has been run only in part against the real release; the text beside it says what was run. The Homebrew steps have not been run against this repository's address, so they stay marked Planned; [What has been tested](#what-has-been-tested) says what was run. A word in angle brackets, such as `<tag>`, stands for a value that you choose or that the program prints: replace it, angle brackets included.
 
 ## Where to start
 
@@ -72,7 +72,7 @@ Beyond that, it doesn't hide your identity, disguise your browser or make accoun
 - **macOS.** The latest macOS release.
 - **Chrome, stable channel.** Download it from [google.com/chrome](https://www.google.com/chrome/). Chrome rolls out in stages, so more than one version can be current at once. The [Chrome Version History](https://versionhistory.googleapis.com/v1/chrome/platforms/mac/channels/stable/versions/all/releases?filter=endtime=none&order_by=version%20desc) page lists them. On December 15, 2026 it showed 159.0.8154.108 for everyone and 160.0.8195.19 for a small share. To see your own version, open Chrome and choose More, then Help, then About Google Chrome; the number sits under the "Google Chrome" heading. Or run the command below.
 - **Go 1.26.0 or newer; the tests ran with Go 1.27.5, and Go 1.27, latest patch, is the one to install.** hats is built from source on your Mac, so you need Go. The steps follow.
-- **git, to get the source.** The two routes marked Works today start from a copy of the source, and [Get a copy of the source](#get-a-copy-of-the-source) makes it with `git`, which comes with Apple's Xcode Command Line Tools.
+- **git, to get the source.** The `./install.sh` and by-hand routes start from a copy of the source, and [Get a copy of the source](#get-a-copy-of-the-source) makes it with `git`, which comes with Apple's Xcode Command Line Tools.
 - **Free disk space.** Measured on one Apple silicon Mac with Go 1.27.5: the Go tool folder takes 271 MB, the build cache 129 MB and the built program 14.6 MB, about 415 MB in all if you install Go too. Chrome profile data comes on top. It grows as you use a hat, and hats doesn't limit it. The installer wants at least 1 GB free before it starts, to leave room for the build.
 
 You don't need administrator rights. `init`, `launch`, `plan`, `status`, `apply`, `uninstall`, `remove`, `setup`, `add`, `edit`, `home`, `update` and `start-page` with a value refuse to run as root; `prove`, `doctor` and `version` do not check. Only the [optional Chrome policy](#optional-chrome-policy) needs it.
@@ -111,17 +111,17 @@ The Go tool builds a program with its own version when that version is at least 
 | Route | Status | Who it suits | How you update |
 |---|---|---|---|
 | Homebrew | Planned | Most people | `brew update`, then `brew upgrade blackbird` |
-| Installer from the GitHub release | Planned | People who don't use Homebrew | `blackbird hats update` (see [Update](#update)) |
+| Installer from the GitHub release | Works today | People who don't use Homebrew | `blackbird hats update` (see [Update](#update); replacing an older version has not been run against the real release page) |
 | `./install.sh` from a copy of the source | Works today | Anyone with the source | Run `git pull` in the folder (or get a new copy), then repeat the steps |
 | By hand from the source | Works today | Anyone with the source | Run `git pull` in the folder (or get a new copy), then repeat the steps |
 
-**The source is in this repository.** The two routes marked Works today work from a copy of it ([Get a copy of the source](#get-a-copy-of-the-source)); the release archive and the Homebrew recipe are the other two, and are marked Planned.
+**The source is in this repository.** The routes marked Works today use a copy of it ([Get a copy of the source](#get-a-copy-of-the-source)) or the archive of the GitHub release ([Install from GitHub](#install-from-github)); the Homebrew recipe is the other route, and is marked Planned.
 
-Homebrew is the planned route for most people: a formula, not a cask, kept in the `Formula` folder of the project's own repository, which builds hats from source with a pinned Go version. It offers no download of a ready-made program. Before the release, Homebrew installed the program in tests from a local copy of the recipe and a local copy of the archive. No run has used the recipe or the archive at its public address, so the route stays marked Planned. [What has been tested](#what-has-been-tested) says what was and was not run.
+Homebrew is the planned route for most people: a formula, not a cask, kept in the `Formula` folder of the project's own repository, which builds hats from source with a pinned Go version. It offers no download of a ready-made program. Homebrew has installed the program from a local copy of the tap, and on 28 December 2026 with the release archive downloaded from GitHub. It has not installed from this repository's address, so the route stays marked Planned. [What has been tested](#what-has-been-tested) says what was and was not run.
 
 ### Install with Homebrew
 
-**Planned.** Three commands: tell Homebrew where the recipe is, install, then create your first hats. Homebrew ran the recipe in tests from a local recipe and a local archive, not from the repository's address.
+**Planned.** Three commands: tell Homebrew where the recipe is, install, then create your first hats. Homebrew has not run them against this repository's address. A scripted run on 28 December 2026 ran them with one difference: the tap was a local copy of this repository's recipe, added by a `file://` address. Homebrew downloaded the release archive from GitHub.
 
 ```text
 brew tap Critical-Zero-Trust/blackbird https://github.com/Critical-Zero-Trust/blackbird
@@ -131,7 +131,7 @@ blackbird hats setup
 
 Use the full name in the second command; the short form, without the last `/blackbird`, did not work in the tests. Homebrew builds the program from source with the Go version the recipe pins, so you need no Go of your own. It installs the program only, and `blackbird hats setup` creates the hats.
 
-The recipe's address and checksum lines for the release archive are written after the archive exists, when it is published. Until then Homebrew cannot install from the recipe.
+The recipe's address and checksum lines name the archive of the v0.2.0 release.
 
 If you also installed with `./install.sh`, two copies exist and the one that comes first on your `PATH` runs; `type -a blackbird` lists it first. To update, see [Update](#update). To remove the program, run `brew uninstall blackbird`, after the other steps in [Uninstall](#uninstall). Before you use the Chrome policy with a Homebrew install, read [Optional Chrome policy](#optional-chrome-policy).
 
@@ -153,7 +153,7 @@ Look for three things. `go version` prints `go1.26.0` or a higher number. `sw_ve
 
 **Step 2. Download the release.**
 
-**Planned.** Once the GitHub release is made, the `.tar.gz` file is listed on the [Releases page on GitHub](https://github.com/Critical-Zero-Trust/blackbird/releases). Download it there, or put the release's tag in the first line and run this block. The later steps use the same two names, so stay in the same Terminal window.
+**Planned.** The `.tar.gz` file is listed on the [Releases page on GitHub](https://github.com/Critical-Zero-Trust/blackbird/releases). Download it there, or put the release's tag in the first line and run this block. If you download it in the browser instead, `cd` in Terminal to the folder that holds the file and run the first two lines of the block, with the tag in the first, so that steps 3 and 4 have both names. The later steps use the same two names, so stay in the same Terminal window. A scripted run on 28 December 2026 ran this block with the tag `v0.2.0`.
 
 ```text
 TAG="<tag>"
@@ -163,7 +163,7 @@ curl -fLO "https://github.com/Critical-Zero-Trust/blackbird/releases/download/$T
 
 **Step 3. Compare the checksum.** GitHub computes a SHA-256 checksum for every file attached to a release when it is uploaded. This block reads that checksum live from GitHub and compares it with the file you downloaded.
 
-**Planned.** GitHub allows 60 unauthenticated requests an hour to this address. The block needs `/usr/bin/jq`, the JSON tool that comes with macOS. If it prints anything but `checksum matches`, stop and don't use the file.
+**Planned.** A scripted run on 28 December 2026 ran this block, and the unpack line of step 4 after it, against the v0.2.0 release; it printed `checksum matches`. GitHub allows 60 unauthenticated requests an hour to this address. The block needs `/usr/bin/jq`, the JSON tool that comes with macOS. If it prints anything but `checksum matches`, stop and don't use the file.
 
 ```text
 CHECKED=""
@@ -184,7 +184,7 @@ fi
 
 A live checksum from the same release catches a damaged or incomplete download. It does not protect you if the release itself was replaced, because the checksum would be replaced with it. What would is an immutable release. GitHub says the files of an immutable release can't be changed or deleted, and it records a signed attestation of the tag, the commit and the files. GitHub's command-line tool, `gh`, checks a downloaded file against that attestation.
 
-**Planned.** This check needs the repository to have immutable releases switched on. If they are not, the check fails and says so.
+**Planned.** This check needs an immutable release; on 28 December 2026 GitHub's API reported the v0.2.0 release as immutable. The `gh` command has not been run.
 
 ```text
 gh release verify-asset -R Critical-Zero-Trust/blackbird "$TAG" "$FILE"
@@ -192,7 +192,7 @@ gh release verify-asset -R Critical-Zero-Trust/blackbird "$TAG" "$FILE"
 
 **Step 4. Unpack.**
 
-**Planned.** The archive and its folder are named exactly `blAckbIrd_hats-<tag>`, with the capital A and I as shown. This block unpacks nothing unless step 3 printed `checksum matches` in the same Terminal window.
+**Planned.** A scripted run ran this line on the v0.2.0 archive, in the same script as step 3. The archive and its folder are named exactly `blAckbIrd_hats-<tag>`, with the capital A and I as shown. This block unpacks nothing unless step 3 printed `checksum matches` in the same Terminal window.
 
 ```text
 [ -n "$CHECKED" ] && [ "$CHECKED" = "$FILE" ] && tar -xzf "$FILE" && cd "blAckbIrd_hats-$TAG"
@@ -200,7 +200,7 @@ gh release verify-asset -R Critical-Zero-Trust/blackbird "$TAG" "$FILE"
 
 **Step 5. Run the installer.**
 
-**Planned.** In a release, the archive unpacks to a folder that holds `install.sh`, and you run it there. The same script is in the source; see [Install from a copy of the source](#install-from-a-copy-of-the-source).
+**Works today.** The archive unpacks to a folder that holds `install.sh`, and you run it there. A scripted run on 28 December 2026 did so with the v0.2.0 archive. The same script is in the source; see [Install from a copy of the source](#install-from-a-copy-of-the-source).
 
 ```text
 ./install.sh
@@ -208,9 +208,9 @@ gh release verify-asset -R Critical-Zero-Trust/blackbird "$TAG" "$FILE"
 
 ### Get a copy of the source
 
-The two routes marked Works today start in a folder that holds a copy of this repository's source. This block makes that folder with `git` and goes into it; the steps that follow run there.
+The `./install.sh` and by-hand routes start in a folder that holds a copy of this repository's source. This block makes that folder with `git` and goes into it; the steps that follow run there.
 
-**Planned.** No test or scripted run has used this block as written: the runs used a copy of the source that was already on the Mac.
+**Planned.** A scripted run on 28 December 2026 cloned this repository with `--branch v0.2.0` added to the first line and installed from that copy; the block as written here has not been run.
 
 ```text
 git clone https://github.com/Critical-Zero-Trust/blackbird.git
@@ -242,6 +242,8 @@ It stops at the first check that fails, in this order:
 The options are `--bin DIR`, `--yes`, `--no-path`, `--no-setup`, `--uninstall` and `--help`. On a Mac that already has a configuration, `setup` changes nothing in it and runs the checks.
 
 When an install is refused, fails or is stopped (Ctrl-C, or the terminal is closed) before the program is in place, the installer puts back what it changed (the previous program, a start-up file it had edited and any folder it had just made, if empty) and removes its temporary folder. A stop in the moment before an update is put in place can leave an extra copy of your present program as `blackbird.previous`, and a forced kill (`kill -9`) undoes nothing. `--uninstall` removes the program, `blackbird.previous` and the one marked line (and the end-of-line the installer added); it leaves the folders the install made, such as `~/.local` and `~/.local/bin`, and if it cannot write the start-up file it says so and leaves the marked line for you to delete. Go keeps its own counter files under `~/Library/Application Support/go/telemetry` when the installer runs `go version` and `go build`, as it does for any build; the installer neither writes nor removes them. The installer's refusals, installs and uninstalls were run in one macOS guest with Go 1.27.5, from a local copy of the source and not from a real GitHub download. In that run Go's build and module caches were kept inside the test folder, so Go's default caches on a normal Mac were not observed.
+
+A later run on 28 December 2026 did install and uninstall with the release archive downloaded from GitHub (see [Install from GitHub](#install-from-github)). The refusals were run only from the local copy of the source.
 
 ### Build by hand
 
@@ -449,7 +451,7 @@ Other hats aren't touched. The hat stays in your configuration and opens empty n
 
 ### Update
 
-**Planned.** For a program that `./install.sh` installed (from a release or from a copy of the source), run this. It is built, and was run in tests against a stand-in release page on the same Mac; it has not been run against the real Releases page.
+**Planned.** For a program that `./install.sh` installed (from a release or from a copy of the source), run this. It is built, and was run in tests against a stand-in release page on the same Mac. On 28 December 2026 it was run once against the real Releases page with the latest version installed: it said so and changed nothing. Replacing an older version has not been run against the real page.
 
 ```text
 blackbird hats update
@@ -468,7 +470,7 @@ The update script contacts GitHub; the program does not. `./install.sh` puts two
 
 Each refusal prints the reason and leaves the program, the marker and the script as they were. Your configuration, the install record and the hats' folders are not touched. A Homebrew install is told to use `brew upgrade`, and nothing is changed. A program with no update script or no marker next to it (one built by hand, or one installed by version 0.1.0, whose `./install.sh` wrote neither) is told to update by hand once, as below; after that `./install.sh` install, `blackbird hats update` works. The upgrade from 0.1.0 is not tested in this release. A program that does not match its marker (a hand build copied over an install) is told the same.
 
-**Planned.** For a Homebrew install: `brew update`, then `brew upgrade blackbird`.
+**Planned.** For a Homebrew install: `brew update`, then `brew upgrade blackbird`. These ran in tests with a local tap and local archives, not from this repository's address.
 
 **Works today.** To update by hand, fetch the new source, run `./install.sh` again or build and install it as in [Build by hand](#build-by-hand), then run `blackbird hats prove`. Update by the same route you installed with: if you installed with `--bin DIR`, give the same `--bin DIR` to `./install.sh` again. A different route can leave two copies of the program, and the old one may be the one that runs. The installer keeps the program it replaces as `blackbird.previous`. Your configuration and durable hats stay in place. Nothing updates by itself: `blackbird hats update` runs only when you type it.
 
@@ -494,7 +496,7 @@ To remove everything:
 
 After you roll the policy back, the root-owned copy in step 6 has no further use, whichever way you installed.
 
-**Planned.** For a Homebrew install: `brew uninstall blackbird`.
+**Planned.** For a Homebrew install: `brew uninstall blackbird`. It ran in tests with a local tap, not from this repository's address.
 
 ![What blackbird hats uninstall prints](screenshots/j9-01-uninstall-output.png)
 
@@ -835,7 +837,11 @@ If `install-record.json` was lost too, `blackbird hats prove` keeps reporting an
 
 ## What has been tested
 
-**What was run.** This version of hats, 0.2.0, was run on 27 December 2026 with real Chrome (stable channel) in disposable macOS virtual machines on Apple silicon: install from a release archive built on the test machine (no release archive has been published), `setup`, opening hats, the hats page (the landing page, adding and editing hats, the start page), the protection of a hat that is open, and uninstall. The released source is not exactly what was tested. The full round ran on a copy of the source that differs from the released one in the documentation and in two files of the proof program (its driver and a test), the fix to how it logs a quit of Chrome; the `blackbird` program built from that copy is byte for byte the same as the one built from the released source. The checks that were affected were run again on a second copy, which differs from the released source in documentation files only. The pictures in these pages are not from these runs: the four pictures of the hats page come from a scripted run of the released source on 28 December 2026, and the other pictures from a scripted run of an earlier build on 23 December 2026. Homebrew 7.0.22 was run too, from a local recipe and a local archive: tap, install by the full name, the refused short form, `setup`, opening a hat in real Chrome, reinstall, `brew upgrade` (to a second archive built from the same source with the next patch number, 0.2.1: the program then answered 0.2.1, and the root-owned copy for the policy stayed the older program), uninstall, untap, five planted faults, the root-owned copy for the policy, and an `install.sh` copy already present. Everything except the policy steps was run as a standard account, and a new login shell found `brew` after Homebrew's package was installed on Apple silicon with Homebrew's own signed installer package, and the tap was a local copy added by a `file://` address; the archive came from a web server on the same machine and the pinned Go from go.dev. The same runs covered what a hat keeps and what it does not: separate sign-ins and bookmarks in two hats, a throwaway hat emptied at its next launch and a durable hat keeping its data, `remove`, `uninstall` keeping data, putting this version over an older build, and the policy as Chrome reads it. Attack tests were run at the command line, on the page and against its requests. Every check that ran has a control: the same check run against a planted fault, or against the opposite state, where it must fail, so a check can't pass by observing nothing. In all, 841 checks ran and 813 were proven; some checks ran twice and are counted each time. The other 28 are not counted as results: 11 press checks through macOS accessibility, which could not be made (see the known limits); 6 checks of a separate diagnostic journey, five of them presses through macOS accessibility; 10 whose test scripts still expected the version number 0.1.0; and 1 whose test script still expected `remove` to refuse a throwaway hat. The test scripts behind the last 11 (the 10 version checks and the `remove` check) were corrected, and those checks ran again later the same day, all proven, in a second run of the scripted upgrade scenario, the upgrade journey, the journeys that hold the 11 checks, the Homebrew journey (now with the upgrade to 0.2.1) and the proof program: 203 checks ran (the Homebrew journey's 84 twice, counted each time) and all 203 were proven, each with its control failing as expected. Commands, configuration rules, deletion guards and the page's own checks are also covered by automated tests that use a stand-in browser and a real local server. The proof program, which is separate from `blackbird`, was run on real Chrome (version 159) in a clean macOS guest, last after a fix to how it quits Chrome (in that run no quit failure was logged; a successful quit is not recorded); see [The proof program](#the-proof-program). The whole test suite of this repository was also run in a macOS guest that has no Chrome, from a copy that holds only this repository's files. Each statement in these pages and the test or check behind it are listed in [CLAIMS.md](CLAIMS.md).
+**What was run.** This version of hats, 0.2.0, was run on 27 December 2026 with real Chrome (stable channel) in disposable macOS virtual machines on Apple silicon: install from a release archive built on the test machine (built before the release was published), `setup`, opening hats, the hats page (the landing page, adding and editing hats, the start page), the protection of a hat that is open, and uninstall. The released source is not exactly what was tested. The full round ran on a copy of the source that differs from the released one in the documentation and in two files of the proof program (its driver and a test), the fix to how it logs a quit of Chrome; the `blackbird` program built from that copy is byte for byte the same as the one built from the released source. The checks that were affected were run again on a second copy, which differs from the released source in documentation files only. The pictures in these pages are not from these runs: the four pictures of the hats page come from a scripted run of the released source on 28 December 2026, and the other pictures from a scripted run of an earlier build on 23 December 2026. Homebrew 7.0.22 was run too, from a local recipe and a local archive: tap, install by the full name, the refused short form, `setup`, opening a hat in real Chrome, reinstall, `brew upgrade` (to a second archive built from the same source with the next patch number, 0.2.1: the program then answered 0.2.1, and the root-owned copy for the policy stayed the older program), uninstall, untap, five planted faults, the root-owned copy for the policy, and an `install.sh` copy already present. Everything except the policy steps was run as a standard account, and a new login shell found `brew` after Homebrew's package was installed on Apple silicon with Homebrew's own signed installer package, and the tap was a local copy added by a `file://` address; the archive came from a web server on the same machine and the pinned Go from go.dev. The same runs covered what a hat keeps and what it does not: separate sign-ins and bookmarks in two hats, a throwaway hat emptied at its next launch and a durable hat keeping its data, `remove`, `uninstall` keeping data, putting this version over an older build, and the policy as Chrome reads it. Attack tests were run at the command line, on the page and against its requests. Every check that ran has a control: the same check run against a planted fault, or against the opposite state, where it must fail, so a check can't pass by observing nothing. In all, 841 checks ran and 813 were proven; some checks ran twice and are counted each time. The other 28 are not counted as results: 11 press checks through macOS accessibility, which could not be made (see the known limits); 6 checks of a separate diagnostic journey, five of them presses through macOS accessibility; 10 whose test scripts still expected the version number 0.1.0; and 1 whose test script still expected `remove` to refuse a throwaway hat. The test scripts behind the last 11 (the 10 version checks and the `remove` check) were corrected, and those checks ran again later the same day, all proven, in a second run of the scripted upgrade scenario, the upgrade journey, the journeys that hold the 11 checks, the Homebrew journey (now with the upgrade to 0.2.1) and the proof program: 203 checks ran (the Homebrew journey's 84 twice, counted each time) and all 203 were proven, each with its control failing as expected. Commands, configuration rules, deletion guards and the page's own checks are also covered by automated tests that use a stand-in browser and a real local server. The proof program, which is separate from `blackbird`, was run on real Chrome (version 159) in a clean macOS guest, last after a fix to how it quits Chrome (in that run no quit failure was logged; a successful quit is not recorded); see [The proof program](#the-proof-program). The whole test suite of this repository was also run in a macOS guest that has no Chrome, from a copy that holds only this repository's files. Each statement in these pages and the test or check behind it are listed in [CLAIMS.md](CLAIMS.md).
+
+**After the release.** On 28 December 2026 the public install routes were run against this repository and its v0.2.0 release, one fresh disposable macOS virtual machine per route. Installer from the GitHub release: download, the checksum compared with GitHub's, unpack, `./install.sh`, `prove`, the version, `blackbird hats update` (it said the installed version was the latest and changed nothing) and `./install.sh --uninstall`. From source: a clone with `--branch v0.2.0`, then `./install.sh`, `prove` and uninstall; and, in another machine, the build by hand, `setup`, `prove` and uninstall. Homebrew: this repository's recipe in a local tap added by a `file://` address; Homebrew downloaded the release archive from GitHub, then `setup`, `prove`, the version, uninstall and untap. None of these four routes opened a hat. The tap from this repository's address was not run. The scripts and evidence files of these runs are not published.
+
+The table below does not include the runs of 28 December 2026, described above. In one of them `blackbird hats update` did contact the real release page, with the latest version installed.
 
 | What was tested | How |
 |---|---|
@@ -854,13 +860,15 @@ If `install-record.json` was lost too, `blackbird hats prove` keeps reporting an
 **What was not tested.** Each of these is plainly not covered:
 
 - VoiceOver, and pressing through the accessibility interface. Nothing shows whether a person using VoiceOver can press the buttons of the hats page.
-- Homebrew at the public address. The recipe and the archive were served from the same machine, and the tap was added from a local copy by a file address. The download from the public address was not run.
+- Homebrew from this repository's address. In the run after the release the tap was a local copy of the recipe, added by a file address.
+- Opening a hat after an install from the public repository or release: the four install routes of 28 December 2026 opened none.
 - `brew upgrade` between two published releases. The newer archive of the test was built from the same source with the next patch number, 0.2.1.
 - Homebrew installed with its usual installation script by an administrator account. The test guest used Homebrew's signed installer package, run for a standard account.
-- The values the released recipe holds (its address, checksum, licence, lowest macOS version and pinned Go version). The test used its own values for them.
+- `brew upgrade`, reinstall and the planted faults with the released recipe. The run after the release did not include them.
 - Homebrew's usage statistics and its lookup of GitHub issues after a failed install. Both were switched off in the test. `brew update` and Homebrew's automatic update were run with our tap at a local address only; an update of Homebrew itself to a newer release was not seen.
 - The `sudo` lines for the Homebrew copy. They were run as the root user, without `sudo`.
-- Downloading the release archive from a real GitHub release and comparing its checksum there. The archive was installed from a copy of it.
+- The `gh release verify-asset` check of the GitHub route.
+- `blackbird hats update` replacing an older version from the real Releases page.
 - The first start on an ordinary Mac. The virtual machine had System Integrity Protection, another protection of macOS, switched off, and its Gatekeeper allowed only App Store and Apple programs, while an ordinary Mac also allows programs from identified developers. In it, the copy with the download mark started from Terminal and from a shell with no warning, so the test says nothing about how Gatekeeper treats a marked program that is started that way. What Gatekeeper asks Apple was not looked at.
 - Intel Macs.
 - A Chrome managed by an organisation's real policy service. The policy commands wrote and removed the policy file themselves; a policy delivered by a management tool was not tried.
@@ -872,7 +880,7 @@ If `install-record.json` was lost too, `blackbird hats prove` keeps reporting an
 - Two presses on "Open" on the hats page opened nothing, of two kinds. One was a real mouse click: it opened nothing once, and was not seen again in 40 repeated first clicks; its cause is not known. If a first click opens nothing, click again. The other was a press sent through macOS accessibility: in later runs such presses did nothing on a plain web page without any of this program's code either, so this set-up cannot test pressing through accessibility, and it says nothing about the program. Version 0.2.0 is released with this still open: the checks that press through macOS accessibility do not pass, and no fix is claimed.
 - The runs used one macOS set-up and one Chrome version.
 - The upgrade from version 0.1.0 is not tested in this release. The scripted upgrade scenario and the upgrade journey put this version over an older build of the same source with a lower version number (0.0.9), not over the 0.1.0 release; the Homebrew upgrade test went from this version to a second archive built from the same source with the next patch number, 0.2.1. In the journey that put this version over the 0.0.9 build, the program then answered 0.2.0; that check was proven in the second run.
-- No test runs the download and unpack steps of the GitHub route. Homebrew downloaded and unpacked the archive from a local server.
+- No automated test runs the download and unpack steps of the GitHub route. A scripted run on 28 December 2026 ran them once; see above.
 - Site settings in a durable hat: the only one checked is a per-site zoom setting. In the scripted runs it stayed in the hat's preferences after a graceful quit and a forced kill (a different site for each). No claim is made about other settings. One trial with real Chrome lost a site setting made in a durable hat (it was gone after Chrome was quit and the hat reopened; both hats' cookie stores held no rows), and the cause is unknown.
 - The four pictures of the hats page come from one scripted run in one disposable virtual machine, on 28 December 2026. The other screenshots in the guide come from the scripted journeys `j1` to `j9`, run the same way in a disposable virtual machine with an earlier build on 23 December 2026.
 
