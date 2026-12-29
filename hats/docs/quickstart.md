@@ -1,8 +1,8 @@
 # blackbird_hats quickstart
 
-> **Released as source (v0.2.0) on 2026-12-28.** The GitHub release with the archive, and the Homebrew recipe's address, follow; until then those routes are marked **Planned.** The `blackbird` command works when you build it from the source, or run `./install.sh` from a copy of it, and a block marked **Works today.** runs there. A block marked **Planned.** has not been run as written. The [guide](guide.md) has the full install story, the checksum check and the web page version.
+> **Released as source (v0.2.0) on 2026-12-28.** The GitHub release holds the source archive, and the Homebrew recipe in `Formula/` names it. Homebrew has not installed from this repository's address, so that route is marked **Planned.** The `blackbird` command works when you build it from the source, or run `./install.sh` from a copy of it or from the release archive, and a block marked **Works today.** runs there. A block marked **Planned.** has not been run as written. There is one exception in this release: a block that names this repository or its release keeps the **Planned.** label even where a scripted run has used it, as does a step that has been run only in part against the real release; the text beside it says what was run. The [guide](guide.md) has the full install story, the checksum check and the web page version.
 
-This page builds hats from source, makes a first configuration, creates the hats, proves the result and opens Chrome in one of them. Each `blackbird hats` command below that is marked Works today is run by the test suite, in a temporary home folder with a stand-in browser. The `install` line is not run by the test suite. The steps were also run in real Chrome on clean macOS guests by scripted journeys; what those runs covered and what they did not is stated once, in [What has been tested](guide.md#what-has-been-tested). The screenshots below come from scripted journeys in real Chrome that ran `blackbird hats` from an earlier build, on 23 December 2026; the checks named in the text are checks of those journeys. Nothing else marked Planned has been run; Homebrew was run in tests from a local recipe and a local archive.
+This page builds hats from source, makes a first configuration, creates the hats, proves the result and opens Chrome in one of them. Each `blackbird hats` command below that is marked Works today is run by the test suite, in a temporary home folder with a stand-in browser. The `install` line is not run by the test suite. The steps were also run in real Chrome on clean macOS guests by scripted journeys; what those runs covered and what they did not is stated once, in [What has been tested](guide.md#what-has-been-tested). The screenshots below come from scripted journeys in real Chrome that ran `blackbird hats` from an earlier build, on 23 December 2026; the checks named in the text are checks of those journeys. Homebrew was run in tests from a local tap, not from this repository's address.
 
 A word in angle brackets, such as `<tag>` or `<path>`, stands for a value that you choose or that the program prints. Replace it, angle brackets included.
 
@@ -18,20 +18,20 @@ A word in angle brackets, such as `<tag>` or `<path>`, stands for a value that y
 
 | Route | Status |
 |---|---|
-| Homebrew: `brew tap` with the repository's address, then `brew install Critical-Zero-Trust/blackbird/blackbird`, then `blackbird hats setup`. A recipe that builds from source with a pinned Go. Run in tests from a local recipe and a local archive. | Planned |
-| The installer in the GitHub release: download, compare the checksum, unpack, run `./install.sh`. | Planned |
+| Homebrew: `brew tap` with the repository's address, then `brew install Critical-Zero-Trust/blackbird/blackbird`, then `blackbird hats setup`. A recipe that builds from source with a pinned Go. Run from a local tap, also with the release archive downloaded from GitHub; not from this repository's address. | Planned |
+| The installer in the GitHub release: download, compare the checksum, unpack, run `./install.sh`. | Works today |
 | `./install.sh` from a copy of the source: it builds, installs into `~/.local/bin`, offers to set your `PATH` and runs `blackbird hats setup`. | Works today |
 | By hand from the source, below. | Works today |
 
-**The source is in this repository.** The two routes marked Works today work from a copy of it; the release archive and the Homebrew recipe are the other two, and are marked Planned.
+**The source is in this repository.** The routes marked Works today use a copy of it or the archive of the GitHub release; the Homebrew recipe is the other route, and is marked Planned.
 
 The guide explains each route and the checks in order: [Quickstart in the guide](guide.md#quickstart).
 
 ## Get a copy of the source
 
-The two routes marked Works today start in a copy of the source. Clone the repository and go into its folder; the steps below run there. The [guide](guide.md#get-a-copy-of-the-source) says more, including the ZIP file for a Mac without `git`.
+The `./install.sh` and by-hand routes start in a copy of the source. Clone the repository and go into its folder; the steps below run there. The [guide](guide.md#get-a-copy-of-the-source) says more, including the ZIP file for a Mac without `git`.
 
-**Planned.** No test or scripted run has used this block as written: the runs used a copy of the source that was already on the Mac.
+**Planned.** A scripted run on 28 December 2026 cloned this repository with `--branch v0.2.0` added to the first line and installed from that copy; the block as written here has not been run.
 
 ```text
 git clone https://github.com/Critical-Zero-Trust/blackbird.git

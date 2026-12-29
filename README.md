@@ -2,7 +2,7 @@
 
 hats gives each of your browser identities its own Chrome profile folder, its own colour, and a launcher that opens Chrome into one of them. It is a small Go program for macOS, used from Terminal or from a local page in your browser. The full documentation is in [docs/](hats/docs/index.md).
 
-> **Released as source (v0.2.0) on 2026-12-28.** The GitHub release with the archive, and the Homebrew recipe's address, follow; until then those routes are marked **Planned.** A step marked **Works today.** runs from a copy of this source.
+> **Released as source (v0.2.0) on 2026-12-28.** The GitHub release holds the source archive, and the Homebrew recipe in `Formula/` names it. Homebrew has not installed from this repository's address, so that route is marked **Planned.** A step marked **Works today.** was run as written, by a test or a scripted run. There is one exception in this release: a block that names this repository or its release keeps the **Planned.** label even where a scripted run has used it, as does a step that has been run only in part against the real release; the text beside it says what was run.
 
 ## The problem
 
@@ -16,7 +16,7 @@ What shows this today: unit tests and scripted scenarios that build the program 
 
 What is not shown, in short (the full list is in [What has been tested](hats/docs/guide.md#what-has-been-tested)):
 
-- VoiceOver and pressing through the accessibility interface (the test checks that press through it do not pass, and version 0.2.0 claims no fix), the upgrade from version 0.1.0, Homebrew at its public address (the tests used a local recipe and a local archive), Homebrew installed with its usual installation script by an administrator account (the test guest used Homebrew's installer package, for a standard account), a download from a real GitHub release, Intel Macs, a Chrome managed by an organisation's policy service, and the page's 15-minute and 12-hour limits waited out in full.
+- VoiceOver and pressing through the accessibility interface (the test checks that press through it do not pass, and version 0.2.0 claims no fix), the upgrade from version 0.1.0, Homebrew from this repository's address (the tests used a local tap), Homebrew installed with its usual installation script by an administrator account (the test guest used Homebrew's installer package, for a standard account), `blackbird hats update` replacing an older version from the real release page, Intel Macs, a Chrome managed by an organisation's policy service, and the page's 15-minute and 12-hour limits waited out in full.
 - Site settings in a durable hat. This README makes no claim about them either way.
 - The root-only steps beyond what the guide lists. No test runs the `sudo` lines in the documentation, the by-hand removal or the recovery from a lost configuration; they are written from the code. See [hats/docs/policy.md](hats/docs/policy.md).
 - The raw evidence files of the scripted runs, and of the proof program's run. The screenshots of the scripted journeys are in this repository (hats/docs/screenshots); the evidence files are not published.
@@ -31,14 +31,14 @@ A word in angle brackets, such as `<tag>`, stands for a value that you choose or
 
 There are four install routes. The [guide](hats/docs/guide.md#quickstart) has each one in full, with the checks in order.
 
-- **Homebrew, planned.** A recipe in the `Formula` folder of this repository that builds hats from source with a pinned Go. It takes three commands (tap, install and setup), because the short form with only the GitHub account name and the program's name did not work in the tests. Homebrew ran the recipe in tests from a local recipe and a local archive, not from this repository's address; the guide says what was and was not run.
-- **The installer in the GitHub release, planned.** Download the archive, compare its checksum with the one GitHub shows for the release, unpack it to a folder named `blAckbIrd_hats-<tag>`, and run `./install.sh`. Once the GitHub release is made, the archive is listed on the Releases page of the repository. The download and checksum steps have not been run against a real release.
+- **Homebrew, planned.** A recipe in the `Formula` folder of this repository that builds hats from source with a pinned Go. It takes three commands (tap, install and setup), because the short form with only the GitHub account name and the program's name did not work in the tests. Homebrew has run the recipe from a local tap, also with the release archive downloaded from GitHub, and not from this repository's address; the guide says what was and was not run.
+- **The installer in the GitHub release, works today.** Download the archive from the Releases page of the repository, compare its checksum with the one GitHub shows for the release, unpack it to a folder named `blAckbIrd_hats-<tag>`, and run `./install.sh`. A scripted run did this with the v0.2.0 release on 28 December 2026.
 - **`./install.sh` from a copy of the source, works today.** It checks your Mac, builds with your Go, installs into `~/.local/bin`, offers to put that folder on your `PATH`, and runs `blackbird hats setup`.
 - **By hand, works today** in the source.
 
-**The source is in this repository.** The two routes marked Works today work from a copy of it; the release archive and the Homebrew recipe are the other two, and are marked Planned.
+**The source is in this repository.** The routes marked Works today use a copy of it or the archive of the GitHub release; the Homebrew recipe is the other route, and is marked Planned.
 
-**Planned.** Homebrew installs the program; the third command creates your first two hats. Run in tests with a local address in place of the public one.
+**Planned.** Homebrew installs the program; the third command creates your first two hats. Run in tests from a local tap in place of this repository's address; in one run the release archive was downloaded from GitHub.
 
 ```text
 brew tap Critical-Zero-Trust/blackbird https://github.com/Critical-Zero-Trust/blackbird
@@ -46,9 +46,9 @@ brew install Critical-Zero-Trust/blackbird/blackbird
 blackbird hats setup
 ```
 
-The two routes marked Works today start in a copy of the source. To get one, clone the repository and go into its folder; the [guide](hats/docs/guide.md#get-a-copy-of-the-source) says more, including the ZIP file for a Mac without `git`.
+The `./install.sh` and by-hand routes start in a copy of the source. To get one, clone the repository and go into its folder; the [guide](hats/docs/guide.md#get-a-copy-of-the-source) says more, including the ZIP file for a Mac without `git`.
 
-**Planned.** No test or scripted run has used this block as written: the runs used a copy of the source that was already on the Mac.
+**Planned.** A scripted run on 28 December 2026 cloned this repository with `--branch v0.2.0` added to the first line and installed from that copy; the block as written here has not been run.
 
 ```text
 git clone https://github.com/Critical-Zero-Trust/blackbird.git
@@ -133,4 +133,4 @@ The files [SECURITY.md](SECURITY.md), [MAINTENANCE.md](MAINTENANCE.md) and [CHAN
 
 ## How this repository is laid out
 
-The repository has one Go module at its root. hats is the `hats/` folder, and the `blackbird` program that carries it is `cmd/blackbird`; `blackbird hats <command>` runs a command of hats. `install.sh` builds and installs the program, and `Formula/` holds the Homebrew recipe template.
+The repository has one Go module at its root. hats is the `hats/` folder, and the `blackbird` program that carries it is `cmd/blackbird`; `blackbird hats <command>` runs a command of hats. `install.sh` builds and installs the program, and `Formula/` holds the Homebrew recipe.
